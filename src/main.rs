@@ -1,0 +1,46 @@
+mod chunk;
+mod vm;
+mod scanner;
+
+use std::io::Write;
+
+fn repl() -> i8 {
+    let mut input = String::new();
+    
+        print!("> ");
+        std::io::stdout().flush().unwrap(); // print! doesnt show the output unless we hit enter or flush stdout so we do this
+
+        std::io::stdin()
+        .read_line(&mut input)
+        .expect("failed to read input");
+
+        vm::start(input);
+
+        //println!("You inputted {input}");
+        //input="".to_string(); // read_line appends to strings so we need to overwrite it this way1
+    
+    0
+}
+
+
+fn main() {
+    
+    repl();
+    // let a = vec![chunk::opCode::OP_CONSTANT,chunk::opCode::Integer(1),chunk::opCode::OP_CONSTANT,chunk::opCode::Integer(2),chunk::opCode
+    // ::OP_ADD];
+
+    // let mut b = vm::vm{
+    //     ip: 0,
+    //     chunk: a,
+    //     stack: vec![],
+    // };
+
+    // let runresult = vm::run(&mut b);
+    // println!("result is {:?}",runresult);
+
+}
+
+
+
+
+
