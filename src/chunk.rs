@@ -4,6 +4,9 @@ pub enum opCode{
     OP_RETURN,
     OP_CONSTANT,
     OP_ADD,
+    OP_MULTIPLY,
+    OP_DIVIDE,
+    OP_NEGATE,
     Integer(i16)
 }
 
