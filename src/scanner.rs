@@ -3,7 +3,7 @@ use crate::{chunk::{self, opCode::Integer}, scanner::tokenType::TOKEN_ERROR};
 #[derive(Debug)]
 pub enum tokenType{
     TOKEN_PLUS,TOKEN_MINUS,TOKEN_SLASH,TOKEN_STAR,TOKEN_ERROR,
-    TOKEN_CONSTANT(i16),
+    TOKEN_CONSTANT(i16)
 }
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
@@ -140,6 +140,8 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
     if current>=tokenlist.len(){
         return Ok(current);
     }
+
+
     let currenttoken = &tokenlist[current];
     while currenttoken.precedence>=precedence && current<tokenlist.len(){
         println!("{:?}",precedence);
@@ -184,6 +186,21 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
                 }
                 //current = parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk);
                 chunk.push(chunk::opCode::OP_DIVIDE);
+                
+            }
+            else{
+                return Ok(current);
+            }
+        }
+
+        tokenType::TOKEN_MINUS => {
+            if precedence<=Precedence::ADD{
+                match parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk){
+                    Ok(val) => current = val,
+                    Err(val)=> return Err(val)
+                }
+                //current = parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk);
+                chunk.push(chunk::opCode::OP_SUBTRACT);
                 
             }
             else{

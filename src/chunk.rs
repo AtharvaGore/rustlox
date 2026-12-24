@@ -7,6 +7,7 @@ pub enum opCode{
     OP_MULTIPLY,
     OP_DIVIDE,
     OP_NEGATE,
+    OP_SUBTRACT,
     Integer(i16)
 }
 
