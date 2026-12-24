@@ -24,7 +24,10 @@ pub fn start(code: String) -> (){
     println!("this is the original list {:?}",sc.code);
     println!("this is the token list {:?}",tokenlist);
     let mut chunkvector : Vec<chunk::opCode> = vec![];
-    scanner::parseExpression(&tokenlist, scanner::Precedence::NONE, 0, &mut chunkvector);
+    match scanner::parseExpression(&tokenlist, scanner::Precedence::NONE, 0, &mut chunkvector){
+        Ok(val)=>(),
+        Err(error)=> println!("Encountered some error during parsing expression {:?}",error)
+    }
     println!("this is the final chunk list {:?}",chunkvector);
 
 }

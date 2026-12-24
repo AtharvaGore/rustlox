@@ -1,4 +1,4 @@
-use crate::chunk::{self, opCode::Integer};
+use crate::{chunk::{self, opCode::Integer}, scanner::tokenType::TOKEN_ERROR};
 
 #[derive(Debug)]
 pub enum tokenType{
@@ -108,7 +108,7 @@ fn makeToken(tokentype: tokenType, length: usize,line: i8) -> Token{
     a
 }
 
-fn prefix_rule(token : &Token,tokenlist : &Vec<Token>,chunk: &mut Vec<chunk::opCode>, mut current: usize) -> usize{
+fn prefix_rule(token : &Token,tokenlist : &Vec<Token>,chunk: &mut Vec<chunk::opCode>, mut current: usize) -> Result<usize,Token>{
     match token.tokentype{
         tokenType::TOKEN_CONSTANT(constant)=>{
             chunk.push(chunk::opCode::OP_CONSTANT);
@@ -116,21 +116,29 @@ fn prefix_rule(token : &Token,tokenlist : &Vec<Token>,chunk: &mut Vec<chunk::opC
             current+=1;
         },
         tokenType::TOKEN_MINUS =>{
-            current = parseExpression(tokenlist, Precedence::UNARY, current+1, chunk);
+            match parseExpression(tokenlist, Precedence::UNARY, current+1, chunk){
+                Ok(val) => current = val,
+                Err(val)=> return Err(val)
+            }
+            //current = parseExpression(tokenlist, Precedence::UNARY, current+1, chunk);
             chunk.push(chunk::opCode::OP_NEGATE)
         }
         _=>()
     }
-    return current;
+    return Ok(current);
 }
 
-pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut current: usize, chunk: &mut Vec<chunk::opCode>) -> usize{
+pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut current: usize, chunk: &mut Vec<chunk::opCode>) -> Result<usize,Token>{
     
     
     let currenttoken = &tokenlist[current];
-    current = prefix_rule(currenttoken, tokenlist, chunk, current);
+    match prefix_rule(currenttoken, tokenlist, chunk, current){
+    Ok(val) => current = val,
+    Err(val)=> return Err(val)
+}
+    //current = prefix_rule(currenttoken, tokenlist, chunk, current);
     if current>=tokenlist.len(){
-        return current;
+        return Ok(current);
     }
     let currenttoken = &tokenlist[current];
     while currenttoken.precedence>=precedence && current<tokenlist.len(){
@@ -138,45 +146,54 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
         let currenttoken = &tokenlist[current];
     match (*currenttoken).tokentype{
         tokenType::TOKEN_CONSTANT(constant) => {
-            chunk.push(chunk::opCode::OP_CONSTANT);
-            chunk.push(Integer(constant));
-            current+=1;
+            return Err(makeToken(TOKEN_ERROR, 1,1))
         },
         tokenType::TOKEN_PLUS =>{
             if precedence<=Precedence::ADD{
-                current = parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk);
+                match parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk){
+                    Ok(val) => current = val,
+                    Err(val)=> return Err(val)
+                }
+                //current = parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk);
                 chunk.push(chunk::opCode::OP_ADD);
                 
             }
             else{
-                return current;
+                return Ok(current);
             }
         }
         tokenType::TOKEN_STAR =>{
             if precedence<=Precedence::MULTIPLY{
-                current = parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk);
+                match parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk){
+                    Ok(val) => current = val,
+                    Err(val)=> return Err(val)
+                }
+                //current = parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk);
                 chunk.push(chunk::opCode::OP_MULTIPLY);
                 
             }
             else{
-                return current;
+                return Ok(current);
             }
         }
         tokenType::TOKEN_SLASH => {
             if precedence<=Precedence::MULTIPLY{
-                println!("entered this");
-                current = parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk);
+                match parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk){
+                    Ok(val) => current = val,
+                    Err(val)=> return Err(val)
+                }
+                //current = parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk);
                 chunk.push(chunk::opCode::OP_DIVIDE);
                 
             }
             else{
-                return current;
+                return Ok(current);
             }
         }
-        _ => return 0 
+        _ => return Err(makeToken(TOKEN_ERROR, 1, 1)) 
     }
 }
-current
+Ok(current)
 }
 
 fn scanConstant(current: &mut usize,code:&str) -> Token{
