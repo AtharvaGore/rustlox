@@ -8,6 +8,11 @@ pub enum opCode{
     OP_DIVIDE,
     OP_NEGATE,
     OP_SUBTRACT,
+    OP_NOT,
+    OP_FALSE,
+    OP_TRUE,
+    OP_EQUAL,
+    OP_NOTEQUAL,
     Integer(i16)
 }
 

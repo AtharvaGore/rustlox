@@ -20,7 +20,13 @@ pub fn start(code: String) -> (){
     //let splitcode = code.split(" ").map(|s| s.to_string()).collect();
     let sc = scanner::instantiateScanner(code);
     let mut tokenlist : Vec<scanner::Token> = vec![];
-    scanner::scanToken(&sc,&mut tokenlist);
+    match scanner::scanToken(&sc,&mut tokenlist){
+        Err(value) =>{
+            println!("{:?}",value);
+            return;
+        } ,
+        _ => ()
+    }
     println!("this is the original list {:?}",sc.code);
     println!("this is the token list {:?}",tokenlist);
     let mut chunkvector : Vec<chunk::opCode> = vec![];
