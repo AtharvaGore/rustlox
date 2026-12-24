@@ -5,16 +5,18 @@ mod scanner;
 use std::io::Write;
 
 fn repl() -> i8 {
-    let mut input = String::new();
-    
-        print!("> ");
-        std::io::stdout().flush().unwrap(); // print! doesnt show the output unless we hit enter or flush stdout so we do this
+    ;
+    loop{
+        let mut input = String::new();
+            print!("> ");
+            std::io::stdout().flush().unwrap(); // print! doesnt show the output unless we hit enter or flush stdout so we do this
 
-        std::io::stdin()
-        .read_line(&mut input)
-        .expect("failed to read input");
+            std::io::stdin()
+            .read_line(&mut input)
+            .expect("failed to read input");
 
-        vm::start(input);
+            vm::start(input);
+    }
 
         //println!("You inputted {input}");
         //input="".to_string(); // read_line appends to strings so we need to overwrite it this way1
