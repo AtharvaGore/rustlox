@@ -111,7 +111,7 @@ Ok(vm::interpretResult::INTERPRET_OK)
 }
 
 fn trie_scan(current: &mut usize,tokenlist: &mut Vec<Token>, scanner: &Scanner,keyword: &str) -> Result<Token,Token>{
-    println!("entered this {}",keyword);
+    
     match keyword{
     "not" => {
         
@@ -300,7 +300,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
 
     let currenttoken = &tokenlist[current];
     while currenttoken.precedence>=precedence && current<tokenlist.len(){
-        println!("{:?}",precedence);
+        
         let currenttoken = &tokenlist[current];
     match (*currenttoken).tokentype{
         tokenType::TOKEN_CONSTANT(constant) => {
@@ -312,7 +312,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
                     Ok(val) => current = val,
                     Err(val)=> return Err(val)
                 }
-                //current = parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk);
+                
                 chunk.push(chunk::opCode::OP_ADD);
                 
             }
@@ -326,7 +326,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
                     Ok(val) => current = val,
                     Err(val)=> return Err(val)
                 }
-                //current = parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk);
+                
                 chunk.push(chunk::opCode::OP_MULTIPLY);
                 
             }
@@ -340,7 +340,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
                     Ok(val) => current = val,
                     Err(val)=> return Err(val)
                 }
-                //current = parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk);
+                
                 chunk.push(chunk::opCode::OP_DIVIDE);
                 
             }
@@ -408,7 +408,7 @@ fn scanConstant(current: &mut usize,code:&str) -> Token{
         {i = code.chars().nth(*current).unwrap();}
     }
     first = first.try_into().unwrap();
-    println!("{:?} {:?}",first,*current);
+    
     let constant = code[first..*current].parse::<i16>().expect("not a constant");
     makeToken(tokenType::TOKEN_CONSTANT(constant),(*current-first).try_into().unwrap(),1)
     
