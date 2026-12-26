@@ -2,7 +2,7 @@
 #[allow(non_camel_case_types)]
 pub enum opCode{
     OP_RETURN,
-    OP_CONSTANT,
+    OP_CONSTANT(usize),
     OP_ADD,
     OP_MULTIPLY,
     OP_DIVIDE,
@@ -13,7 +13,10 @@ pub enum opCode{
     OP_TRUE,
     OP_EQUAL,
     OP_NOTEQUAL,
-    Integer(i16)
+}
+#[derive(Debug,Clone)]
+pub enum Value{
+    Integer(i16),
 }
 
 

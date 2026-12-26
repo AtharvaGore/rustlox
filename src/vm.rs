@@ -2,10 +2,13 @@ use crate::chunk;
 use crate::scanner;
 #[allow(unused_variables)]
 #[allow(non_camel_case_types)]
+
+#[derive(Debug,Clone)]
 pub struct vm{
     pub ip: usize,
     pub chunk: Vec<chunk::opCode>,
-    pub stack: Vec<chunk::opCode>,
+    pub value: Vec<chunk::Value>,
+    pub stack: Vec<chunk::Value>,
 }
 
 #[derive(Debug)]
@@ -30,12 +33,15 @@ pub fn start(code: String) -> (){
     println!("this is the original list {:?}",sc.code);
     println!("this is the token list {:?}",tokenlist);
     let mut chunkvector : Vec<chunk::opCode> = vec![];
-    match scanner::parseExpression(&tokenlist, scanner::Precedence::NONE, 0, &mut chunkvector){
+    let mut valuevector: Vec<chunk::Value> = vec![];
+    match scanner::parseExpression(&tokenlist, scanner::Precedence::NONE, 0, &mut chunkvector,&mut valuevector){
         Ok(val)=>(),
         Err(error)=> println!("Encountered some error during parsing expression {:?}",error)
     }
     println!("this is the final chunk list {:?}",chunkvector);
-
+    println!("this is the final values list {:?}",valuevector);
+    run(&mut instantiateVm(chunkvector,valuevector));
+    
 }
 
 pub fn run(vm: &mut vm) -> interpretResult{
@@ -43,10 +49,11 @@ pub fn run(vm: &mut vm) -> interpretResult{
         match vm.chunk[vm.ip] {
             chunk::opCode::OP_RETURN => println!("Found a op return"),
 
-            chunk::opCode::OP_CONSTANT => {
-                vm.ip+=1;
-                println!("found a constant {:?}",vm.chunk[vm.ip]);
-                vm.stack.push(vm.chunk[vm.ip].clone());
+            chunk::opCode::OP_CONSTANT(address) => {
+                //vm.ip+=1;
+                //println!("found a constant {:?}",vm.chunk[vm.ip]);
+                vm.stack.push(vm.value[address].clone());
+                println!("stack {:?}",vm);
             }
 
             chunk::opCode::OP_ADD => {
@@ -55,10 +62,20 @@ pub fn run(vm: &mut vm) -> interpretResult{
                     (Some(operand1),Some(operand2)) => {
                         let result = addnumbers(operand1,operand2);
                         vm.stack.push(result);
+                        println!("stack {:?}",vm);
                     },
 
                     _ => ()
                 }
+            }
+            chunk::opCode::OP_SUBTRACT => {
+
+            }
+            chunk::opCode::OP_MULTIPLY => {
+                
+            }
+            chunk::opCode::OP_DIVIDE => {
+                
             }
 
             _ => ()
@@ -69,24 +86,25 @@ pub fn run(vm: &mut vm) -> interpretResult{
 }   
 
 
-fn addnumbers(op1: chunk::opCode, op2: chunk::opCode) -> chunk::opCode{
+fn addnumbers(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
     let mut result = 0;
     match op1{
-        chunk::opCode::Integer(operand) => {result = result+operand;}
+        chunk::Value::Integer(operand) => {result = result+operand;}
         _ => ()
     }
     match op2{
-        chunk::opCode::Integer(operand) => {result = result+operand;}
+        chunk::Value::Integer(operand) => {result = result+operand;}
         _ => ()
     }
-    chunk::opCode::Integer(result)
+    chunk::Value::Integer(result)
 }
 
-// fn instantiateVm(chunk: chunk::chunk) -> vm::vm{
-//     let mut a = vm::vm{
-//         ip: 0,
-//         chunk: chunk,
-//         stack: vec![],
-//     };
-//     a
-// }
+fn instantiateVm(chunk: Vec<chunk::opCode>,values: Vec<chunk::Value>) -> vm{
+    let a = vm{
+        ip: 0,
+        chunk: chunk,
+        stack: vec![],
+        value: values,
+    };
+    a
+}
