@@ -274,11 +274,15 @@ fn prefix_rule(token : &Token,tokenlist : &Vec<Token>,chunk: &mut Vec<chunk::opC
             
         }
         tokenType::TOKEN_TRUE=>{
-            chunk.push(chunk::opCode::OP_TRUE);
+            let reference = values.len();
+            chunk.push(chunk::opCode::OP_CONSTANT(reference));
+            values.push(chunk::Value::Bool(true));
             current+=1;
         },
         tokenType::TOKEN_FALSE=>{
-            chunk.push(chunk::opCode::OP_FALSE);
+            let reference = values.len();
+            chunk.push(chunk::opCode::OP_CONSTANT(reference));
+            values.push(chunk::Value::Bool(false));
             current+=1;
         },
         _=>()

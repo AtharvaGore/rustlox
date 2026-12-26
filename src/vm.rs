@@ -61,6 +61,8 @@ pub fn run(vm: &mut vm) -> interpretResult{
             chunk::opCode::OP_SUBTRACT => binary_operation(vm, subtract),
             chunk::opCode::OP_MULTIPLY => binary_operation(vm, multiply),
             chunk::opCode::OP_DIVIDE => binary_operation(vm, divide),
+            chunk::opCode::OP_NOT => unary_operation(vm, not),
+            chunk::opCode::OP_NEGATE => unary_operation(vm, negate),
 
             _ => ()
         }
@@ -122,11 +124,37 @@ fn divide(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
     chunk::Value::Integer(result)
 }
 
+fn not(op: chunk::Value) -> chunk::Value {
+    match op{
+        chunk::Value::Bool(val) => chunk::Value::Bool(!val),
+        _ => chunk::Value::Bool(true)
+    } 
+}
+
+fn negate(op: chunk::Value) -> chunk::Value {
+    match op{
+        chunk::Value::Integer(val) => chunk::Value::Integer(val*-1),
+        _ => chunk::Value::Integer(0)
+    } 
+}
+
 
 fn binary_operation(vm: &mut vm,op: fn(chunk::Value,chunk::Value) -> chunk::Value){
         match (vm.stack.pop(),vm.stack.pop()){
         (Some(operand1),Some(operand2)) => {
             let result = op(operand2,operand1);
+            vm.stack.push(result);
+            println!("stack {:?}",vm);
+        },
+
+        _ => ()
+    }
+}
+
+fn unary_operation(vm: &mut vm,op: fn(chunk::Value) -> chunk::Value) {
+        match (vm.stack.pop()){
+        (Some(operand1)) => {
+            let result = op(operand1);
             vm.stack.push(result);
             println!("stack {:?}",vm);
         },

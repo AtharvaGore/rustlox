@@ -9,14 +9,13 @@ pub enum opCode{
     OP_NEGATE,
     OP_SUBTRACT,
     OP_NOT,
-    OP_FALSE,
-    OP_TRUE,
     OP_EQUAL,
     OP_NOTEQUAL,
 }
 #[derive(Debug,Clone)]
 pub enum Value{
     Integer(i16),
+    Bool(bool)
 }
 
 
