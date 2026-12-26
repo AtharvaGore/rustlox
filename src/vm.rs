@@ -36,7 +36,10 @@ pub fn start(code: String) -> (){
     let mut valuevector: Vec<chunk::Value> = vec![];
     match scanner::parseExpression(&tokenlist, scanner::Precedence::NONE, 0, &mut chunkvector,&mut valuevector){
         Ok(val)=>(),
-        Err(error)=> println!("Encountered some error during parsing expression {:?}",error)
+        Err(error)=>{
+            println!("Encountered some error during parsing expression {:?}",error);
+            return;
+        } 
     }
     println!("this is the final chunk list {:?}",chunkvector);
     println!("this is the final values list {:?}",valuevector);
@@ -50,33 +53,14 @@ pub fn run(vm: &mut vm) -> interpretResult{
             chunk::opCode::OP_RETURN => println!("Found a op return"),
 
             chunk::opCode::OP_CONSTANT(address) => {
-                //vm.ip+=1;
-                //println!("found a constant {:?}",vm.chunk[vm.ip]);
                 vm.stack.push(vm.value[address].clone());
                 println!("stack {:?}",vm);
             }
 
-            chunk::opCode::OP_ADD => {
-
-                match (vm.stack.pop(),vm.stack.pop()){
-                    (Some(operand1),Some(operand2)) => {
-                        let result = addnumbers(operand1,operand2);
-                        vm.stack.push(result);
-                        println!("stack {:?}",vm);
-                    },
-
-                    _ => ()
-                }
-            }
-            chunk::opCode::OP_SUBTRACT => {
-
-            }
-            chunk::opCode::OP_MULTIPLY => {
-                
-            }
-            chunk::opCode::OP_DIVIDE => {
-                
-            }
+            chunk::opCode::OP_ADD => binary_operation(vm, add),
+            chunk::opCode::OP_SUBTRACT => binary_operation(vm, subtract),
+            chunk::opCode::OP_MULTIPLY => binary_operation(vm, multiply),
+            chunk::opCode::OP_DIVIDE => binary_operation(vm, divide),
 
             _ => ()
         }
@@ -86,7 +70,7 @@ pub fn run(vm: &mut vm) -> interpretResult{
 }   
 
 
-fn addnumbers(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
+fn add(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
     let mut result = 0;
     match op1{
         chunk::Value::Integer(operand) => {result = result+operand;}
@@ -97,6 +81,58 @@ fn addnumbers(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
         _ => ()
     }
     chunk::Value::Integer(result)
+}
+
+fn subtract(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
+    let mut result = 0;
+    match op1{
+        chunk::Value::Integer(operand) => {result = result+operand;}
+        _ => ()
+    }
+    match op2{
+        chunk::Value::Integer(operand) => {result = result-operand;}
+        _ => ()
+    }
+    chunk::Value::Integer(result)
+}
+
+fn multiply(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
+    let mut result = 1;
+    match op1{
+        chunk::Value::Integer(operand) => {result = result*operand;}
+        _ => ()
+    }
+    match op2{
+        chunk::Value::Integer(operand) => {result = result*operand;}
+        _ => ()
+    }
+    chunk::Value::Integer(result)
+}
+
+fn divide(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
+    let mut result = 0;
+    match op1{
+        chunk::Value::Integer(operand) => {result = operand;}
+        _ => ()
+    }
+    match op2{
+        chunk::Value::Integer(operand) => {result = result/operand;}
+        _ => ()
+    }
+    chunk::Value::Integer(result)
+}
+
+
+fn binary_operation(vm: &mut vm,op: fn(chunk::Value,chunk::Value) -> chunk::Value){
+        match (vm.stack.pop(),vm.stack.pop()){
+        (Some(operand1),Some(operand2)) => {
+            let result = op(operand2,operand1);
+            vm.stack.push(result);
+            println!("stack {:?}",vm);
+        },
+
+        _ => ()
+    }
 }
 
 fn instantiateVm(chunk: Vec<chunk::opCode>,values: Vec<chunk::Value>) -> vm{
