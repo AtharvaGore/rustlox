@@ -1,5 +1,8 @@
+
+
 use crate::chunk;
 use crate::scanner;
+use crate::heap;
 #[allow(unused_variables)]
 #[allow(non_camel_case_types)]
 
@@ -23,6 +26,7 @@ pub fn start(code: String) -> (){
     //let splitcode = code.split(" ").map(|s| s.to_string()).collect();
     let sc = scanner::instantiateScanner(code);
     let mut tokenlist : Vec<scanner::Token> = vec![];
+    let mut heap = heap::Heap::new();
     match scanner::scanToken(&sc,&mut tokenlist){
         Err(value) =>{
             println!("{:?}",value);
@@ -30,24 +34,23 @@ pub fn start(code: String) -> (){
         } ,
         _ => ()
     }
-    println!("this is the original list {:?}",sc.code);
-    println!("this is the token list {:?}",tokenlist);
+    // println!("this is the original list {:?}",sc.code);
+    //println!("this is the token list {:?}",tokenlist);
     let mut chunkvector : Vec<chunk::opCode> = vec![];
     let mut valuevector: Vec<chunk::Value> = vec![];
-    match scanner::parseExpression(&tokenlist, scanner::Precedence::NONE, 0, &mut chunkvector,&mut valuevector){
+    match scanner::parseExpression(&tokenlist, scanner::Precedence::NONE, 0, &mut chunkvector,&mut valuevector,&mut heap){
         Ok(val)=>(),
         Err(error)=>{
-            println!("Encountered some error during parsing expression {:?}",error);
+            println!("Encountered some error during parsing expression: {:?}",error);
             return;
         } 
     }
-    println!("this is the final chunk list {:?}",chunkvector);
-    println!("this is the final values list {:?}",valuevector);
-    run(&mut instantiateVm(chunkvector,valuevector));
+    run(&mut instantiateVm(chunkvector,valuevector),&mut heap);
+    println!("this is the final heap {:?}",heap);
     
 }
 
-pub fn run(vm: &mut vm) -> interpretResult{
+pub fn run(vm: &mut vm,heap: &mut heap::Heap) -> interpretResult{
     while vm.ip<vm.chunk.len().try_into().unwrap(){
         match vm.chunk[vm.ip] {
             chunk::opCode::OP_RETURN => println!("Found a op return"),
@@ -57,10 +60,10 @@ pub fn run(vm: &mut vm) -> interpretResult{
                 println!("stack {:?}",vm);
             }
 
-            chunk::opCode::OP_ADD => binary_operation(vm, add),
-            chunk::opCode::OP_SUBTRACT => binary_operation(vm, subtract),
-            chunk::opCode::OP_MULTIPLY => binary_operation(vm, multiply),
-            chunk::opCode::OP_DIVIDE => binary_operation(vm, divide),
+            chunk::opCode::OP_ADD => binary_operation(vm,heap, add),
+            chunk::opCode::OP_SUBTRACT => binary_operation(vm,heap, subtract),
+            chunk::opCode::OP_MULTIPLY => binary_operation(vm,heap, multiply),
+            chunk::opCode::OP_DIVIDE => binary_operation(vm,heap, divide),
             chunk::opCode::OP_NOT => unary_operation(vm, not),
             chunk::opCode::OP_NEGATE => unary_operation(vm, negate),
 
@@ -72,20 +75,49 @@ pub fn run(vm: &mut vm) -> interpretResult{
 }   
 
 
-fn add(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
-    let mut result = 0;
+fn add(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Value{
+    let mut intresult = 0;
+    let mut stringresult = String::new();
+    let mut flag = false;
     match op1{
-        chunk::Value::Integer(operand) => {result = result+operand;}
+        chunk::Value::Integer(operand) => {intresult = intresult+operand;},
+        chunk::Value::Obj(handle) => {
+            flag = true;
+            let obj = heap.get(handle);
+            let Some(operand) = obj else {return chunk::Value::Bool(false)};
+            match operand{
+                heap::Object::string(s)=>{
+                    stringresult.push_str(&s);
+                }
+            }
+            
+        }
         _ => ()
     }
     match op2{
-        chunk::Value::Integer(operand) => {result = result+operand;}
+        chunk::Value::Integer(operand) => {intresult = intresult+operand;},
+        chunk::Value::Obj(handle) => {
+            let obj = heap.get(handle);
+            let Some(operand) = obj else {return chunk::Value::Bool(false)};
+            match operand{
+                heap::Object::string(s)=>{
+                    stringresult.push_str(&s);
+                }
+            }
+            
+        }
         _ => ()
     }
-    chunk::Value::Integer(result)
+    if flag{
+        let handle = heap.alloc(heap::Object::string(stringresult));
+        chunk::Value::Obj(handle)
+    }
+    else{
+    chunk::Value::Integer(intresult)
+    }
 }
 
-fn subtract(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
+fn subtract(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Value{
     let mut result = 0;
     match op1{
         chunk::Value::Integer(operand) => {result = result+operand;}
@@ -98,7 +130,7 @@ fn subtract(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
     chunk::Value::Integer(result)
 }
 
-fn multiply(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
+fn multiply(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Value{
     let mut result = 1;
     match op1{
         chunk::Value::Integer(operand) => {result = result*operand;}
@@ -111,7 +143,7 @@ fn multiply(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
     chunk::Value::Integer(result)
 }
 
-fn divide(op1: chunk::Value, op2: chunk::Value) -> chunk::Value{
+fn divide(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Value{
     let mut result = 0;
     match op1{
         chunk::Value::Integer(operand) => {result = operand;}
@@ -139,10 +171,10 @@ fn negate(op: chunk::Value) -> chunk::Value {
 }
 
 
-fn binary_operation(vm: &mut vm,op: fn(chunk::Value,chunk::Value) -> chunk::Value){
+fn binary_operation(vm: &mut vm,heap: &mut heap::Heap,op: fn(chunk::Value,chunk::Value,&mut heap::Heap) -> chunk::Value){
         match (vm.stack.pop(),vm.stack.pop()){
         (Some(operand1),Some(operand2)) => {
-            let result = op(operand2,operand1);
+            let result = op(operand2,operand1,heap);
             vm.stack.push(result);
             println!("stack {:?}",vm);
         },

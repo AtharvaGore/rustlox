@@ -1,10 +1,12 @@
 //use crate::{chunk::{self, opCode::Integer}, scanner::tokenType::{TOKEN_CONSTANT, TOKEN_ERROR, TOKEN_NOT}};
 use crate::vm;
 use crate::chunk;
+use crate::heap;
 #[derive(Debug)]
 pub enum tokenType{
-    TOKEN_PLUS,TOKEN_MINUS,TOKEN_SLASH,TOKEN_STAR,TOKEN_ERROR,
-    TOKEN_CONSTANT(i16),TOKEN_NOT,TOKEN_EQUAL,TOKEN_EOF,TOKEN_TRUE,TOKEN_FALSE,TOKEN_NOTEQUAL
+    TOKEN_PLUS,TOKEN_MINUS,TOKEN_SLASH,TOKEN_STAR,TOKEN_ERROR(String),
+    TOKEN_CONSTANT(i16),TOKEN_NOT,TOKEN_EQUAL,TOKEN_EOF,TOKEN_TRUE,TOKEN_FALSE,TOKEN_NOTEQUAL,
+    TOKEN_STRING(String),
 }
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
@@ -80,6 +82,12 @@ pub fn scanToken(scanner: &Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::in
             tokenlist.push(newtoken);
             continue;
         }
+        if '"' == i{
+            current+=1;
+            tokenlist.push(scan_string(&mut current, &scanner.code));
+            current+=1;
+            continue;
+        }
         match i{
         '+' => {
             tokenlist.push(makeToken(tokenType::TOKEN_PLUS,1,scanner.line));
@@ -101,7 +109,7 @@ pub fn scanToken(scanner: &Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::in
             continue;
         }
         other => {
-            tokenlist.push(makeToken(tokenType::TOKEN_ERROR,0,scanner.line));
+            tokenlist.push(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")),0,scanner.line));
         }
         
     }
@@ -152,33 +160,33 @@ fn trie_scan(current: &mut usize,tokenlist: &mut Vec<Token>, scanner: &Scanner,k
         'n' => {
             match keyword{
                 "" => trie_scan(&mut( (*current)+1), tokenlist, scanner, "n"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
         }, 
         'o' => {
             match keyword{
                 "n" => trie_scan(&mut( (*current)+1), tokenlist, scanner,"no"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
         }, 
         't' => {
             match keyword{
                 "no" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"not"),
                 "" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"t"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
         },
         'r' => {
             match keyword{
                 "t" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"tr"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
         },
         'u'=>{
             match keyword{
                 "eq" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"equ"),
                 "tr" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"tru"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
         },
         'e' => {
@@ -186,20 +194,20 @@ fn trie_scan(current: &mut usize,tokenlist: &mut Vec<Token>, scanner: &Scanner,k
                 "" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"e"),
                 "tru"=> trie_scan(&mut( (*current)+1),tokenlist,scanner,"true"),
                 "fals"=> trie_scan(&mut( (*current)+1),tokenlist,scanner,"false"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
         },
         'f' =>{
             match keyword{
                 "" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"f"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
             },
         'a' =>{
             match keyword{
                 "equ" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"equa"),
                 "f" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"fa"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
             }
         
@@ -207,24 +215,24 @@ fn trie_scan(current: &mut usize,tokenlist: &mut Vec<Token>, scanner: &Scanner,k
             match keyword{
                 "equa" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"equal"),
                 "fa" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"fal"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
             }
         
         's' =>{
             match keyword{
                 "fal" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"fals"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
             }
         'q' =>{
             match keyword{
                 "e" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"eq"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
             }
         
-        _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1))
+        _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
         }
     }
 
@@ -250,7 +258,12 @@ fn makeToken(tokentype: tokenType, length: usize,line: i8) -> Token{
     a
 }
 
-fn prefix_rule(token : &Token,tokenlist : &Vec<Token>,chunk: &mut Vec<chunk::opCode>, values: &mut Vec<chunk::Value>, mut current: usize) -> Result<usize,Token>{
+fn prefix_rule(token : &Token,
+    tokenlist : &Vec<Token>,
+    chunk: &mut Vec<chunk::opCode>, 
+    values: &mut Vec<chunk::Value>, 
+    mut current: usize,
+    heap: &mut heap::Heap) -> Result<usize,Token>{
     match token.tokentype{
         tokenType::TOKEN_CONSTANT(constant)=>{
             let reference = values.len();
@@ -259,14 +272,14 @@ fn prefix_rule(token : &Token,tokenlist : &Vec<Token>,chunk: &mut Vec<chunk::opC
             current+=1;
         },
         tokenType::TOKEN_MINUS =>{
-            match parseExpression(tokenlist, Precedence::UNARY, current+1, chunk,values){
+            match parseExpression(tokenlist, Precedence::UNARY, current+1, chunk,values,heap){
                 Ok(val) => current = val,
                 Err(val)=> return Err(val)
             }
             chunk.push(chunk::opCode::OP_NEGATE)
         }
         tokenType::TOKEN_NOT=> {
-            match parseExpression(tokenlist,Precedence::UNARY, current+1,chunk,values){
+            match parseExpression(tokenlist,Precedence::UNARY, current+1,chunk,values,heap){
                 Ok(val) => current = val,
                 Err(val)=> return Err(val)  
             }
@@ -285,16 +298,31 @@ fn prefix_rule(token : &Token,tokenlist : &Vec<Token>,chunk: &mut Vec<chunk::opC
             values.push(chunk::Value::Bool(false));
             current+=1;
         },
+        tokenType::TOKEN_STRING(ref s) => {
+            //heap alloc (returns index+generation)
+            let handle = heap.alloc(heap::Object::string(String::from(s)));
+            let reference = values.len();
+            chunk.push(chunk::opCode::OP_CONSTANT(reference));
+            values.push(chunk::Value::Obj(handle));
+            current+=1;
+            //store ind+gen in values vec
+            //store index of that in opcode.
+        },
         _=>()
     }
     return Ok(current);
 }
 
-pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut current: usize, chunk: &mut Vec<chunk::opCode>,values: &mut Vec<chunk::Value>) -> Result<usize,Token>{
+pub fn parseExpression(tokenlist: &Vec<Token>,
+    precedence: Precedence,
+    mut current: usize, 
+    chunk: &mut Vec<chunk::opCode>,
+    values: &mut Vec<chunk::Value>,
+    heap: &mut heap::Heap) -> Result<usize,Token>{
     
     
     let currenttoken = &tokenlist[current];
-    match prefix_rule(currenttoken, tokenlist, chunk,values, current){
+    match prefix_rule(currenttoken, tokenlist, chunk,values, current,heap){
     Ok(val) => current = val,
     Err(val)=> return Err(val)
 }
@@ -310,11 +338,11 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
         let currenttoken = &tokenlist[current];
     match (*currenttoken).tokentype{
         tokenType::TOKEN_CONSTANT(constant) => {
-            return Err(makeToken(tokenType::TOKEN_ERROR, 1,1))
+            return Err(makeToken(tokenType::TOKEN_ERROR(String::from("constants do not have infix rules")), 1,1))
         },
         tokenType::TOKEN_PLUS =>{
             if precedence<=Precedence::ADD{
-                match parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk,values){
+                match parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk,values,heap){
                     Ok(val) => current = val,
                     Err(val)=> return Err(val)
                 }
@@ -328,7 +356,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
         }
         tokenType::TOKEN_STAR =>{
             if precedence<=Precedence::MULTIPLY{
-                match parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk,values){
+                match parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk,values,heap){
                     Ok(val) => current = val,
                     Err(val)=> return Err(val)
                 }
@@ -342,7 +370,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
         }
         tokenType::TOKEN_SLASH => {
             if precedence<=Precedence::MULTIPLY{
-                match parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk,values){
+                match parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk,values,heap){
                     Ok(val) => current = val,
                     Err(val)=> return Err(val)
                 }
@@ -357,7 +385,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
 
         tokenType::TOKEN_MINUS => {
             if precedence<=Precedence::ADD{
-                match parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk,values){
+                match parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk,values,heap){
                     Ok(val) => current = val,
                     Err(val)=> return Err(val)
                 }
@@ -371,7 +399,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
         }
         tokenType::TOKEN_EQUAL => {
             if precedence<=Precedence::COMPARISON{
-                match parseExpression(tokenlist, Precedence::COMPARISON.next(), current+1, chunk,values){
+                match parseExpression(tokenlist, Precedence::COMPARISON.next(), current+1, chunk,values,heap){
                     Ok(val) => current = val,
                     Err(val)=> return Err(val)
                 }
@@ -385,7 +413,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
         }
         tokenType::TOKEN_NOTEQUAL => {
             if precedence<=Precedence::COMPARISON{
-                match parseExpression(tokenlist, Precedence::COMPARISON.next(), current+1, chunk,values){
+                match parseExpression(tokenlist, Precedence::COMPARISON.next(), current+1, chunk,values,heap){
                     Ok(val) => current = val,
                     Err(val)=> return Err(val)
                 }
@@ -398,7 +426,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,precedence: Precedence, mut curren
             }
         }
         tokenType::TOKEN_EOF => return Ok(current),
-        _ => return Err(makeToken(tokenType::TOKEN_ERROR, 1, 1)) 
+        _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("unhandled token")), 1, 1)) 
     }
 }
 Ok(current)
@@ -419,6 +447,18 @@ fn scanConstant(current: &mut usize,code:&str) -> Token{
     makeToken(tokenType::TOKEN_CONSTANT(constant),(*current-first).try_into().unwrap(),1)
     
 
+}
+
+fn scan_string(current: &mut usize,code:&str) -> Token{
+    let mut i = code.chars().nth(*current).unwrap();
+    let mut result = String::from("");
+    while *current<code.len() && i!='"'{
+        *current+=1;
+        result.push(i);
+        i = code.chars().nth(*current).unwrap();
+}
+let length = result.len();
+makeToken(tokenType::TOKEN_STRING(result),length,1)
 }
 
 

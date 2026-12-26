@@ -1,3 +1,4 @@
+use crate::heap;
 #[derive(Debug,Clone)]
 #[allow(non_camel_case_types)]
 pub enum opCode{
@@ -15,7 +16,8 @@ pub enum opCode{
 #[derive(Debug,Clone)]
 pub enum Value{
     Integer(i16),
-    Bool(bool)
+    Bool(bool),
+    Obj(heap::Handle)
 }
 
 

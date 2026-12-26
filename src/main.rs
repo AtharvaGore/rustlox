@@ -1,7 +1,7 @@
 mod chunk;
 mod vm;
 mod scanner;
-
+mod heap;
 use std::io::Write;
 
 fn repl() -> i8 {
