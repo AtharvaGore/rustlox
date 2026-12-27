@@ -89,6 +89,8 @@ pub fn run(vm: &mut vm) -> interpretResult{
             chunk::opCode::OP_SUBTRACT => binary_operation(vm, subtract),
             chunk::opCode::OP_MULTIPLY => binary_operation(vm, multiply),
             chunk::opCode::OP_DIVIDE => binary_operation(vm, divide),
+            chunk::opCode::OP_EQUAL => binary_operation(vm, equal),
+            chunk::opCode::OP_NOTEQUAL => binary_operation(vm, notequal),
             chunk::opCode::OP_NOT => unary_operation(vm, not),
             chunk::opCode::OP_NEGATE => unary_operation(vm, negate),
 
@@ -180,6 +182,29 @@ fn divide(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
         _ => ()
     }
     chunk::Value::Integer(result)
+}
+
+fn equal(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
+    match (op1,op2){
+        (chunk::Value::Bool(arg1),chunk::Value::Bool(arg2)) => {
+            chunk::Value::Bool(arg1==arg2)
+        },
+        (chunk::Value::Integer(arg1),chunk::Value::Integer(arg2)) => {
+            chunk::Value::Bool(arg1==arg2)
+        }
+        _ => chunk::Value::Bool(false)
+    }
+}
+fn notequal(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
+    match (op1,op2){
+        (chunk::Value::Bool(arg1),chunk::Value::Bool(arg2)) => {
+            chunk::Value::Bool(arg1!=arg2)
+        },
+        (chunk::Value::Integer(arg1),chunk::Value::Integer(arg2)) => {
+            chunk::Value::Bool(arg1!=arg2)
+        }
+        _ => chunk::Value::Bool(false)
+    }
 }
 
 fn not(op: chunk::Value) -> chunk::Value {
