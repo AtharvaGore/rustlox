@@ -6,12 +6,37 @@ use crate::heap;
 #[allow(unused_variables)]
 #[allow(non_camel_case_types)]
 
-#[derive(Debug,Clone)]
+#[derive(Debug)]
 pub struct vm{
     pub ip: usize,
     pub chunk: Vec<chunk::opCode>,
     pub value: Vec<chunk::Value>,
     pub stack: Vec<chunk::Value>,
+    pub heap: heap::Heap
+}
+
+impl vm{
+    pub fn alloc(&mut self,obj: heap::Object) -> heap::Handle{
+        let mut root = vec![];
+        for handle in &self.stack{
+            match handle{
+                chunk::Value::Obj(arg) => {
+                    root.push(arg);
+                }
+                _ => {continue;}
+            }
+        }
+        for handle in &self.value{
+            match handle{
+                chunk::Value::Obj(arg) => {
+                    root.push(arg);
+                }
+                _ => {continue;}
+            }
+        }
+        self.heap.marksweep(root);
+        self.heap.alloc(obj)
+    }
 }
 
 #[derive(Debug)]
@@ -45,12 +70,12 @@ pub fn start(code: String) -> (){
             return;
         } 
     }
-    run(&mut instantiateVm(chunkvector,valuevector),&mut heap);
-    println!("this is the final heap {:?}",heap);
+    run(&mut instantiateVm(chunkvector,valuevector,heap));
+    
     
 }
 
-pub fn run(vm: &mut vm,heap: &mut heap::Heap) -> interpretResult{
+pub fn run(vm: &mut vm) -> interpretResult{
     while vm.ip<vm.chunk.len().try_into().unwrap(){
         match vm.chunk[vm.ip] {
             chunk::opCode::OP_RETURN => println!("Found a op return"),
@@ -60,10 +85,10 @@ pub fn run(vm: &mut vm,heap: &mut heap::Heap) -> interpretResult{
                 println!("stack {:?}",vm);
             }
 
-            chunk::opCode::OP_ADD => binary_operation(vm,heap, add),
-            chunk::opCode::OP_SUBTRACT => binary_operation(vm,heap, subtract),
-            chunk::opCode::OP_MULTIPLY => binary_operation(vm,heap, multiply),
-            chunk::opCode::OP_DIVIDE => binary_operation(vm,heap, divide),
+            chunk::opCode::OP_ADD => binary_operation(vm, add),
+            chunk::opCode::OP_SUBTRACT => binary_operation(vm, subtract),
+            chunk::opCode::OP_MULTIPLY => binary_operation(vm, multiply),
+            chunk::opCode::OP_DIVIDE => binary_operation(vm, divide),
             chunk::opCode::OP_NOT => unary_operation(vm, not),
             chunk::opCode::OP_NEGATE => unary_operation(vm, negate),
 
@@ -71,11 +96,12 @@ pub fn run(vm: &mut vm,heap: &mut heap::Heap) -> interpretResult{
         }
         vm.ip+=1;
     }
+    println!("this is the final heap {:?}",vm.heap);
     interpretResult::INTERPRET_OK
 }   
 
 
-fn add(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Value{
+fn add(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
     let mut intresult = 0;
     let mut stringresult = String::new();
     let mut flag = false;
@@ -83,7 +109,7 @@ fn add(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Val
         chunk::Value::Integer(operand) => {intresult = intresult+operand;},
         chunk::Value::Obj(handle) => {
             flag = true;
-            let obj = heap.get(handle);
+            let obj = vm.heap.get(handle);
             let Some(operand) = obj else {return chunk::Value::Bool(false)};
             match operand{
                 heap::Object::string(s)=>{
@@ -97,7 +123,7 @@ fn add(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Val
     match op2{
         chunk::Value::Integer(operand) => {intresult = intresult+operand;},
         chunk::Value::Obj(handle) => {
-            let obj = heap.get(handle);
+            let obj = vm.heap.get(handle);
             let Some(operand) = obj else {return chunk::Value::Bool(false)};
             match operand{
                 heap::Object::string(s)=>{
@@ -109,7 +135,7 @@ fn add(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Val
         _ => ()
     }
     if flag{
-        let handle = heap.alloc(heap::Object::string(stringresult));
+        let handle = vm.alloc(heap::Object::string(stringresult));
         chunk::Value::Obj(handle)
     }
     else{
@@ -117,7 +143,7 @@ fn add(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Val
     }
 }
 
-fn subtract(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Value{
+fn subtract(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
     let mut result = 0;
     match op1{
         chunk::Value::Integer(operand) => {result = result+operand;}
@@ -130,7 +156,7 @@ fn subtract(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk
     chunk::Value::Integer(result)
 }
 
-fn multiply(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Value{
+fn multiply(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
     let mut result = 1;
     match op1{
         chunk::Value::Integer(operand) => {result = result*operand;}
@@ -143,7 +169,7 @@ fn multiply(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk
     chunk::Value::Integer(result)
 }
 
-fn divide(op1: chunk::Value, op2: chunk::Value,heap: &mut heap::Heap) -> chunk::Value{
+fn divide(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
     let mut result = 0;
     match op1{
         chunk::Value::Integer(operand) => {result = operand;}
@@ -171,10 +197,10 @@ fn negate(op: chunk::Value) -> chunk::Value {
 }
 
 
-fn binary_operation(vm: &mut vm,heap: &mut heap::Heap,op: fn(chunk::Value,chunk::Value,&mut heap::Heap) -> chunk::Value){
+fn binary_operation(vm: &mut vm,op: fn(chunk::Value,chunk::Value,&mut vm) -> chunk::Value){
         match (vm.stack.pop(),vm.stack.pop()){
         (Some(operand1),Some(operand2)) => {
-            let result = op(operand2,operand1,heap);
+            let result = op(operand2,operand1,vm);
             vm.stack.push(result);
             println!("stack {:?}",vm);
         },
@@ -195,12 +221,13 @@ fn unary_operation(vm: &mut vm,op: fn(chunk::Value) -> chunk::Value) {
     }
 }
 
-fn instantiateVm(chunk: Vec<chunk::opCode>,values: Vec<chunk::Value>) -> vm{
+fn instantiateVm(chunk: Vec<chunk::opCode>,values: Vec<chunk::Value>,heap: heap::Heap) -> vm{
     let a = vm{
         ip: 0,
         chunk: chunk,
         stack: vec![],
         value: values,
+        heap: heap
     };
     a
 }
