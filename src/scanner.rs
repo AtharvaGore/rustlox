@@ -4,7 +4,7 @@ use crate::vm;
 pub enum tokenType{
     TOKEN_PLUS,TOKEN_MINUS,TOKEN_SLASH,TOKEN_STAR,TOKEN_ERROR(String),
     TOKEN_CONSTANT(i16),TOKEN_NOT,TOKEN_EQUAL,TOKEN_EOF,TOKEN_TRUE,TOKEN_FALSE,TOKEN_NOTEQUAL,
-    TOKEN_STRING(String),TOKEN_PRINT
+    TOKEN_STRING(String),TOKEN_PRINT,TOKEN_EXPEND
 }
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
@@ -106,6 +106,9 @@ pub fn scanToken(scanner: &Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::in
             current = current+1;
             continue;
         }
+        '\n' => {
+            tokenlist.push(makeToken(tokenType::TOKEN_EXPEND,1,scanner.line));
+        },
         other => {
             tokenlist.push(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")),0,scanner.line));
         }

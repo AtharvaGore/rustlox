@@ -4,6 +4,8 @@ use crate::scanner::Token;
 use crate::scanner::Precedence;
 use crate::scanner::tokenType;
 use crate::scanner::makeToken;
+use crate::scanner::tokenType::TOKEN_ERROR;
+use crate::scanner::tokenType::TOKEN_PRINT;
 
 
 fn prefix_rule(token : &Token,
@@ -175,9 +177,34 @@ pub fn parseExpression(tokenlist: &Vec<Token>,
                 return Ok(current);
             }
         }
-        tokenType::TOKEN_EOF => return Ok(current),
+        tokenType::TOKEN_EOF|tokenType::TOKEN_EXPEND => return Ok(current),
         _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("unhandled token")), 1, 1)) 
     }
 }
 Ok(current)
+}
+
+
+pub fn parseStatement(tokenlist: &Vec<Token>,
+        mut current: usize,
+        chunk: &mut Vec<chunk::opCode>, 
+        values: &mut Vec<chunk::Value>,
+        heap: &mut heap::Heap) -> Result<usize,Token>{
+
+    
+    while current<tokenlist.len(){
+        let currenttoken = &tokenlist[current];
+        match currenttoken.tokentype{
+            TOKEN_PRINT => {
+                match parseExpression(tokenlist, Precedence::NONE, current+1, chunk, values, heap){
+                    Ok(val) => current = val,
+                    Err(val) => return Err(val)
+                }
+                chunk.push(chunk::opCode::OP_PRINT);
+            }
+            _ => return Err(makeToken(TOKEN_ERROR(String::from("unknown statement token")), 1, 1))
+        }
+        current+=1;
+    }
+    Ok(0)
 }

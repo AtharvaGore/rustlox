@@ -4,6 +4,8 @@ mod scanner;
 mod heap;
 mod parser;
 use std::io::Write;
+use std::fs;
+use std::env;
 
 fn repl() -> i8 {
     ;
@@ -26,9 +28,19 @@ fn repl() -> i8 {
 }
 
 
-fn main() {
+fn main(){
+    let arguments: Vec<String>= env::args().collect();
+    if arguments.len()<=1{
+        repl();
+    }
+    else{
+        let filename = &arguments[1];
+        match fs::read_to_string(filename){
+            Ok(val) => vm::start(String::from(val)),
+            Err(error) => println!("{:?}",error)
+        }
+    }
     
-    repl();
     // let a = vec![chunk::opCode::OP_CONSTANT,chunk::opCode::Integer(1),chunk::opCode::OP_CONSTANT,chunk::opCode::Integer(2),chunk::opCode
     // ::OP_ADD];
 

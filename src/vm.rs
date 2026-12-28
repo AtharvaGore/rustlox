@@ -60,14 +60,14 @@ pub fn start(code: String) -> (){
         } ,
         _ => ()
     }
-    println!("this is the original list {:?}",sc.code);
-    println!("this is the token list {:?}",tokenlist);
+    // println!("this is the original list {:?}",sc.code);
+    // println!("this is the token list {:?}",tokenlist);
     let mut chunkvector : Vec<chunk::opCode> = vec![];
     let mut valuevector: Vec<chunk::Value> = vec![];
-    match parser::parseExpression(&tokenlist, scanner::Precedence::NONE, 0, &mut chunkvector,&mut valuevector,&mut heap){
+    match parser::parseStatement(&tokenlist,  0, &mut chunkvector,&mut valuevector,&mut heap){
         Ok(val)=>(),
         Err(error)=>{
-            println!("Encountered some error during parsing expression: {:?}",error);
+            println!("Encountered some error during parsing statement: {:?}",error);
             return;
         } 
     }
@@ -83,7 +83,7 @@ pub fn run(vm: &mut vm) -> interpretResult{
 
             chunk::opCode::OP_CONSTANT(address) => {
                 vm.stack.push(vm.value[address].clone());
-                println!("stack {:?}",vm);
+                //println!("stack {:?}",vm);
             }
 
             chunk::opCode::OP_ADD => binary_operation(vm, add),
@@ -94,12 +94,13 @@ pub fn run(vm: &mut vm) -> interpretResult{
             chunk::opCode::OP_NOTEQUAL => binary_operation(vm, notequal),
             chunk::opCode::OP_NOT => unary_operation(vm, not),
             chunk::opCode::OP_NEGATE => unary_operation(vm, negate),
+            chunk::opCode::OP_PRINT => unary_operation(vm, printstatement),
 
             _ => ()
         }
         vm.ip+=1;
     }
-    println!("this is the final heap {:?}",vm.heap);
+    //println!("this is the final heap {:?}",vm.heap);
     interpretResult::INTERPRET_OK
 }   
 
@@ -222,13 +223,18 @@ fn negate(op: chunk::Value) -> chunk::Value {
     } 
 }
 
+fn printstatement(op: chunk::Value) -> chunk::Value{
+    println!("{:?}",op);
+    op
+}
+
 
 fn binary_operation(vm: &mut vm,op: fn(chunk::Value,chunk::Value,&mut vm) -> chunk::Value){
         match (vm.stack.pop(),vm.stack.pop()){
         (Some(operand1),Some(operand2)) => {
             let result = op(operand2,operand1,vm);
             vm.stack.push(result);
-            println!("stack {:?}",vm);
+            //println!("stack {:?}",vm);
         },
 
         _ => ()
@@ -237,10 +243,10 @@ fn binary_operation(vm: &mut vm,op: fn(chunk::Value,chunk::Value,&mut vm) -> chu
 
 fn unary_operation(vm: &mut vm,op: fn(chunk::Value) -> chunk::Value) {
         match (vm.stack.pop()){
-        (Some(operand1)) => {
+        Some(operand1) => {
             let result = op(operand1);
             vm.stack.push(result);
-            println!("stack {:?}",vm);
+            //println!("stack {:?}",vm);
         },
 
         _ => ()
