@@ -1,11 +1,15 @@
+use std::collections::HashMap;
+
 use crate::chunk;
 use crate::heap;
+use crate::scanner;
 use crate::scanner::Token;
 use crate::scanner::Precedence;
 use crate::scanner::tokenType;
 use crate::scanner::makeToken;
 use crate::scanner::tokenType::TOKEN_ERROR;
 use crate::scanner::tokenType::TOKEN_PRINT;
+use crate::scanner::tokenType::TOKEN_VARIABLENAME;
 
 
 fn prefix_rule(token : &Token,
@@ -57,6 +61,13 @@ fn prefix_rule(token : &Token,
             current+=1;
             //store ind+gen in values vec
             //store index of that in opcode.
+        },
+        tokenType::TOKEN_VARIABLENAME(ref name) => {
+            let handle = heap.alloc(heap::Object::string(String::from(name)));
+            let reference = values.len();
+            chunk.push(chunk::opCode::OP_GETVAR(reference));
+            values.push(chunk::Value::Obj(handle));
+            current+=1;
         },
         _=>()
     }
@@ -192,7 +203,8 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
         mut current: usize,
         chunk: &mut Vec<chunk::opCode>, 
         values: &mut Vec<chunk::Value>,
-        heap: &mut heap::Heap) -> Result<usize,Token>{
+        heap: &mut heap::Heap,
+        variable: &mut HashMap<String,chunk::Value>) -> Result<usize,Token>{
 
     
     while current<tokenlist.len(){
@@ -204,6 +216,33 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                     Err(val) => return Err(val)
                 }
                 chunk.push(chunk::opCode::OP_PRINT);
+            },
+            scanner::tokenType::TOKEN_VARIABLE => {
+                current+=1;
+                let currenttoken = &tokenlist[current];
+                match &currenttoken.tokentype{
+                    TOKEN_VARIABLENAME(name) => {
+                        let handle = heap.alloc(heap::Object::string(String::from(name)));
+                        let reference = values.len();
+                        values.push(chunk::Value::Obj(handle));
+                        current+=1;
+                        let currenttoken = &tokenlist[current];
+                        match currenttoken.tokentype{
+                            scanner::tokenType::TOKEN_ASSIGNMENT => {
+                                match parseExpression(tokenlist, Precedence::NONE, current+1, chunk, values, heap){
+                                    Ok(val) => current = val,
+                                    Err(val) => return Err(val)
+                                }
+                            }
+                            _ => {
+
+                            }
+                        }
+                        chunk.push(chunk::opCode::OP_INITVAR(reference));
+
+                    }
+                    _ => return Err(makeToken(TOKEN_ERROR(String::from("unknown statement token")), 1, 1))
+                }
             }
             _ => return Err(makeToken(TOKEN_ERROR(String::from("unknown statement token")), 1, 1))
         }

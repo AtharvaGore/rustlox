@@ -4,12 +4,13 @@ use crate::vm;
 pub enum tokenType{
     TOKEN_PLUS,TOKEN_MINUS,TOKEN_SLASH,TOKEN_STAR,TOKEN_ERROR(String),
     TOKEN_CONSTANT(i16),TOKEN_NOT,TOKEN_EQUAL,TOKEN_EOF,TOKEN_TRUE,TOKEN_FALSE,TOKEN_NOTEQUAL,
-    TOKEN_STRING(String),TOKEN_PRINT,TOKEN_EXPEND,TOKEN_VARIABLE,TOKEN_VARIABLENAME
+    TOKEN_STRING(String),TOKEN_PRINT,TOKEN_EXPEND,TOKEN_VARIABLE,TOKEN_VARIABLENAME(String),TOKEN_ASSIGNMENT,
 }
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
 pub enum Precedence{
     NONE,
+    ASSIGNMENT,
     COMPARISON,
     ADD,
     MULTIPLY,
@@ -20,7 +21,8 @@ impl Precedence{
     pub fn next(self) -> Self{
         match self{
 
-        Precedence::NONE => Precedence::COMPARISON,
+        Precedence::NONE => Precedence::ASSIGNMENT,
+        Precedence::ASSIGNMENT => Precedence::COMPARISON,
         Precedence::COMPARISON => Precedence::ADD,
         Precedence::ADD => Precedence::MULTIPLY,
         Precedence::MULTIPLY => Precedence::UNARY,
@@ -99,6 +101,9 @@ pub fn scanToken(scanner: &Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::in
         ' ' => {
             current = current+1;
             continue;
+        },
+        '=' => {
+            tokenlist.push(makeToken(tokenType::TOKEN_ASSIGNMENT,1,scanner.line));
         }
         '\n' => {
             tokenlist.push(makeToken(tokenType::TOKEN_EXPEND,1,scanner.line));
@@ -172,7 +177,7 @@ fn scan_word(current: &mut usize,code:&str,tokenlist: &mut Vec<Token>) -> Token{
         if *current>=code.len(){
             break;
         }
-        println!("{}.{}",result,current);
+        //println!("{}.{}",result,current);
 }
 
 match result.as_str(){
@@ -202,7 +207,7 @@ match result.as_str(){
             
         }
     }
-    _ => return makeToken(tokenType::TOKEN_VARIABLENAME,result.len(),1),
+    other => return makeToken(tokenType::TOKEN_VARIABLENAME(String::from(other)),result.len(),1),
 }
 }
 

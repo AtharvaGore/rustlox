@@ -1,5 +1,7 @@
 
 
+use std::collections::HashMap;
+
 use crate::chunk;
 use crate::scanner;
 use crate::heap;
@@ -13,6 +15,7 @@ pub struct vm{
     pub chunk: Vec<chunk::opCode>,
     pub value: Vec<chunk::Value>,
     pub stack: Vec<chunk::Value>,
+    pub variable: HashMap<String,chunk::Value>,
     pub heap: heap::Heap
 }
 
@@ -28,6 +31,14 @@ impl vm{
             }
         }
         for handle in &self.value{
+            match handle{
+                chunk::Value::Obj(arg) => {
+                    root.push(arg);
+                }
+                _ => {continue;}
+            }
+        }
+        for handle in self.variable.values(){
             match handle{
                 chunk::Value::Obj(arg) => {
                     root.push(arg);
@@ -61,17 +72,18 @@ pub fn start(code: String) -> (){
         _ => ()
     }
     // println!("this is the original list {:?}",sc.code);
-    println!("this is the token list {:?}",tokenlist);
+    //println!("this is the token list {:?}",tokenlist);
     let mut chunkvector : Vec<chunk::opCode> = vec![];
     let mut valuevector: Vec<chunk::Value> = vec![];
-    match parser::parseStatement(&tokenlist,  0, &mut chunkvector,&mut valuevector,&mut heap){
+    let mut variablevector: HashMap<String,chunk::Value> = HashMap::new();
+    match parser::parseStatement(&tokenlist,  0, &mut chunkvector,&mut valuevector,&mut heap, &mut variablevector){
         Ok(val)=>(),
         Err(error)=>{
             println!("Encountered some error during parsing statement: {:?}",error);
             return;
         } 
     }
-    run(&mut instantiateVm(chunkvector,valuevector,heap));
+    run(&mut instantiateVm(chunkvector,valuevector,heap,variablevector));
     
     
 }
@@ -94,13 +106,57 @@ pub fn run(vm: &mut vm) -> interpretResult{
             chunk::opCode::OP_NOTEQUAL => binary_operation(vm, notequal),
             chunk::opCode::OP_NOT => unary_operation(vm, not),
             chunk::opCode::OP_NEGATE => unary_operation(vm, negate),
-            chunk::opCode::OP_PRINT => unary_operation(vm, printstatement),
+            chunk::opCode::OP_PRINT => {
+                match (vm.stack.pop()){
+                Some(operand1) => {
+                    printstatement(operand1,vm);
+                },
+
+                _ => ()
+                }
+            },
+            chunk::opCode::OP_INITVAR(reference) => {
+                match &vm.value[reference] {
+                    chunk::Value::Obj(handle) => {
+                        let handlecopy = handle.clone();
+                        let Some(varname) = vm.heap.get(handlecopy) else {return interpretResult::INTERPRET_RUNTIME_ERROR;};
+                        match (varname,vm.stack.pop()){
+                            (heap::Object::string(name),Some(operand)) => {
+                                vm.variable.insert(String::from(name),operand);
+                            }
+                            _ => return interpretResult::INTERPRET_RUNTIME_ERROR
+                        }
+                    }
+                    _ => return interpretResult::INTERPRET_RUNTIME_ERROR
+                }
+            }
+            chunk::opCode::OP_GETVAR(reference) => {
+                match &vm.value[reference] {
+                    chunk::Value::Obj(handle) => {
+                        let handlecopy = handle.clone();
+                        let Some(varname) = vm.heap.get(handlecopy) else {return interpretResult::INTERPRET_RUNTIME_ERROR;};
+                        match varname{
+                            heap::Object::string(name) => {
+                                let Some(value) = vm.variable.get(name) else {return interpretResult::INTERPRET_RUNTIME_ERROR};
+                                vm.stack.push(value.clone());
+                            }
+
+
+                            _ => return interpretResult::INTERPRET_RUNTIME_ERROR
+                        }
+                    }
+
+
+                    _ => return interpretResult::INTERPRET_RUNTIME_ERROR
+                }
+            }
 
             _ => ()
         }
         vm.ip+=1;
     }
     //println!("this is the final heap {:?}",vm.heap);
+    //println!("this is the variables list {:?}",vm.variable);
     interpretResult::INTERPRET_OK
 }   
 
@@ -269,12 +325,13 @@ fn unary_operation(vm: &mut vm,op: fn(chunk::Value,&mut vm) -> chunk::Value) {
     }
 }
 
-fn instantiateVm(chunk: Vec<chunk::opCode>,values: Vec<chunk::Value>,heap: heap::Heap) -> vm{
+fn instantiateVm(chunk: Vec<chunk::opCode>,values: Vec<chunk::Value>,heap: heap::Heap,variable: HashMap<String, chunk::Value> ) -> vm{
     let a = vm{
         ip: 0,
         chunk: chunk,
         stack: vec![],
         value: values,
+        variable: variable,
         heap: heap
     };
     a
