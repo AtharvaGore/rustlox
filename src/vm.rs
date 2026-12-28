@@ -3,6 +3,7 @@
 use crate::chunk;
 use crate::scanner;
 use crate::heap;
+use crate::parser;
 #[allow(unused_variables)]
 #[allow(non_camel_case_types)]
 
@@ -63,7 +64,7 @@ pub fn start(code: String) -> (){
     println!("this is the token list {:?}",tokenlist);
     let mut chunkvector : Vec<chunk::opCode> = vec![];
     let mut valuevector: Vec<chunk::Value> = vec![];
-    match scanner::parseExpression(&tokenlist, scanner::Precedence::NONE, 0, &mut chunkvector,&mut valuevector,&mut heap){
+    match parser::parseExpression(&tokenlist, scanner::Precedence::NONE, 0, &mut chunkvector,&mut valuevector,&mut heap){
         Ok(val)=>(),
         Err(error)=>{
             println!("Encountered some error during parsing expression: {:?}",error);

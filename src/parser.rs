@@ -1,0 +1,183 @@
+use crate::chunk;
+use crate::heap;
+use crate::scanner::Token;
+use crate::scanner::Precedence;
+use crate::scanner::tokenType;
+use crate::scanner::makeToken;
+
+
+fn prefix_rule(token : &Token,
+    tokenlist : &Vec<Token>,
+    chunk: &mut Vec<chunk::opCode>, 
+    values: &mut Vec<chunk::Value>, 
+    mut current: usize,
+    heap: &mut heap::Heap) -> Result<usize,Token>{
+    match token.tokentype{
+        tokenType::TOKEN_CONSTANT(constant)=>{
+            let reference = values.len();
+            chunk.push(chunk::opCode::OP_CONSTANT(reference));
+            values.push(chunk::Value::Integer(constant));
+            current+=1;
+        },
+        tokenType::TOKEN_MINUS =>{
+            match parseExpression(tokenlist, Precedence::UNARY, current+1, chunk,values,heap){
+                Ok(val) => current = val,
+                Err(val)=> return Err(val)
+            }
+            chunk.push(chunk::opCode::OP_NEGATE)
+        }
+        tokenType::TOKEN_NOT=> {
+            match parseExpression(tokenlist,Precedence::UNARY, current+1,chunk,values,heap){
+                Ok(val) => current = val,
+                Err(val)=> return Err(val)  
+            }
+            chunk.push(chunk::opCode::OP_NOT);
+            
+        }
+        tokenType::TOKEN_TRUE=>{
+            let reference = values.len();
+            chunk.push(chunk::opCode::OP_CONSTANT(reference));
+            values.push(chunk::Value::Bool(true));
+            current+=1;
+        },
+        tokenType::TOKEN_FALSE=>{
+            let reference = values.len();
+            chunk.push(chunk::opCode::OP_CONSTANT(reference));
+            values.push(chunk::Value::Bool(false));
+            current+=1;
+        },
+        tokenType::TOKEN_STRING(ref s) => {
+            //heap alloc (returns index+generation)
+            let handle = heap.alloc(heap::Object::string(String::from(s)));
+            let reference = values.len();
+            chunk.push(chunk::opCode::OP_CONSTANT(reference));
+            values.push(chunk::Value::Obj(handle));
+            current+=1;
+            //store ind+gen in values vec
+            //store index of that in opcode.
+        },
+        _=>()
+    }
+    return Ok(current);
+}
+
+
+
+pub fn parseExpression(tokenlist: &Vec<Token>,
+    precedence: Precedence,
+    mut current: usize, 
+    chunk: &mut Vec<chunk::opCode>,
+    values: &mut Vec<chunk::Value>,
+    heap: &mut heap::Heap) -> Result<usize,Token>{
+    
+    
+    let currenttoken = &tokenlist[current];
+    match prefix_rule(currenttoken, tokenlist, chunk,values, current,heap){
+    Ok(val) => current = val,
+    Err(val)=> return Err(val)
+}
+    //current = prefix_rule(currenttoken, tokenlist, chunk, current);
+    if current>=tokenlist.len(){
+        return Ok(current);
+    }
+
+
+    let currenttoken = &tokenlist[current];
+    while currenttoken.precedence>=precedence && current<tokenlist.len(){
+        
+        let currenttoken = &tokenlist[current];
+    match (*currenttoken).tokentype{
+        tokenType::TOKEN_CONSTANT(constant) => {
+            return Err(makeToken(tokenType::TOKEN_ERROR(String::from("constants do not have infix rules")), 1,1))
+        },
+        tokenType::TOKEN_PLUS =>{
+            if precedence<=Precedence::ADD{
+                match parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk,values,heap){
+                    Ok(val) => current = val,
+                    Err(val)=> return Err(val)
+                }
+                
+                chunk.push(chunk::opCode::OP_ADD);
+                
+            }
+            else{
+                return Ok(current);
+            }
+        }
+        tokenType::TOKEN_STAR =>{
+            if precedence<=Precedence::MULTIPLY{
+                match parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk,values,heap){
+                    Ok(val) => current = val,
+                    Err(val)=> return Err(val)
+                }
+                
+                chunk.push(chunk::opCode::OP_MULTIPLY);
+                
+            }
+            else{
+                return Ok(current);
+            }
+        }
+        tokenType::TOKEN_SLASH => {
+            if precedence<=Precedence::MULTIPLY{
+                match parseExpression(tokenlist, Precedence::MULTIPLY.next(), current+1, chunk,values,heap){
+                    Ok(val) => current = val,
+                    Err(val)=> return Err(val)
+                }
+                
+                chunk.push(chunk::opCode::OP_DIVIDE);
+                
+            }
+            else{
+                return Ok(current);
+            }
+        }
+
+        tokenType::TOKEN_MINUS => {
+            if precedence<=Precedence::ADD{
+                match parseExpression(tokenlist, Precedence::ADD.next(), current+1, chunk,values,heap){
+                    Ok(val) => current = val,
+                    Err(val)=> return Err(val)
+                }
+                
+                chunk.push(chunk::opCode::OP_SUBTRACT);
+                
+            }
+            else{
+                return Ok(current);
+            }
+        }
+        tokenType::TOKEN_EQUAL => {
+            if precedence<=Precedence::COMPARISON{
+                match parseExpression(tokenlist, Precedence::COMPARISON.next(), current+1, chunk,values,heap){
+                    Ok(val) => current = val,
+                    Err(val)=> return Err(val)
+                }
+                
+                chunk.push(chunk::opCode::OP_EQUAL);
+                
+            }
+            else{
+                return Ok(current);
+            }
+        }
+        tokenType::TOKEN_NOTEQUAL => {
+            if precedence<=Precedence::COMPARISON{
+                match parseExpression(tokenlist, Precedence::COMPARISON.next(), current+1, chunk,values,heap){
+                    Ok(val) => current = val,
+                    Err(val)=> return Err(val)
+                }
+                
+                chunk.push(chunk::opCode::OP_NOTEQUAL);
+                
+            }
+            else{
+                return Ok(current);
+            }
+        }
+        tokenType::TOKEN_EOF => return Ok(current),
+        _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("unhandled token")), 1, 1)) 
+    }
+}
+Ok(current)
+}
