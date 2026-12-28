@@ -11,6 +11,7 @@ pub enum opCode{
     OP_SUBTRACT,
     OP_NOT,
     OP_EQUAL,
+    OP_PRINT,
     OP_NOTEQUAL,
 }
 #[derive(Debug,Clone)]

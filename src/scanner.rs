@@ -1,3 +1,4 @@
+use crate::scanner::tokenType::TOKEN_ERROR;
 //use crate::{chunk::{self, opCode::Integer}, scanner::tokenType::{TOKEN_CONSTANT, TOKEN_ERROR, TOKEN_NOT}};
 use crate::vm;
 use crate::chunk;
@@ -6,7 +7,7 @@ use crate::heap;
 pub enum tokenType{
     TOKEN_PLUS,TOKEN_MINUS,TOKEN_SLASH,TOKEN_STAR,TOKEN_ERROR(String),
     TOKEN_CONSTANT(i16),TOKEN_NOT,TOKEN_EQUAL,TOKEN_EOF,TOKEN_TRUE,TOKEN_FALSE,TOKEN_NOTEQUAL,
-    TOKEN_STRING(String),
+    TOKEN_STRING(String),TOKEN_PRINT
 }
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
@@ -153,6 +154,9 @@ fn trie_scan(current: &mut usize,tokenlist: &mut Vec<Token>, scanner: &Scanner,k
             
         }
     }
+    "print" => {
+        return Ok(makeToken(tokenType::TOKEN_PRINT,5,1))
+    }
     _=> ()
     }
     let i = scanner.code.chars().nth(*current).unwrap();
@@ -160,6 +164,7 @@ fn trie_scan(current: &mut usize,tokenlist: &mut Vec<Token>, scanner: &Scanner,k
         'n' => {
             match keyword{
                 "" => trie_scan(&mut( (*current)+1), tokenlist, scanner, "n"),
+                "pri" => trie_scan(&mut( (*current)+1), tokenlist, scanner, "prin"),
                 _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
         }, 
@@ -173,12 +178,14 @@ fn trie_scan(current: &mut usize,tokenlist: &mut Vec<Token>, scanner: &Scanner,k
             match keyword{
                 "no" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"not"),
                 "" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"t"),
+                "prin" => trie_scan(&mut( (*current)+1), tokenlist, scanner, "print"),
                 _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
         },
         'r' => {
             match keyword{
                 "t" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"tr"),
+                "p" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"pr"),
                 _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
         },
@@ -228,6 +235,18 @@ fn trie_scan(current: &mut usize,tokenlist: &mut Vec<Token>, scanner: &Scanner,k
         'q' =>{
             match keyword{
                 "e" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"eq"),
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
+            }
+            }
+        'p' =>{
+            match keyword{
+                "" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"p"),
+                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
+            }
+            }
+        'i' =>{
+            match keyword{
+                "pr" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"pri"),
                 _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
             }
             }
