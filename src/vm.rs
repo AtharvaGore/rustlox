@@ -61,7 +61,7 @@ pub fn start(code: String) -> (){
         _ => ()
     }
     // println!("this is the original list {:?}",sc.code);
-    // println!("this is the token list {:?}",tokenlist);
+    println!("this is the token list {:?}",tokenlist);
     let mut chunkvector : Vec<chunk::opCode> = vec![];
     let mut valuevector: Vec<chunk::Value> = vec![];
     match parser::parseStatement(&tokenlist,  0, &mut chunkvector,&mut valuevector,&mut heap){
@@ -209,23 +209,39 @@ fn notequal(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
     }
 }
 
-fn not(op: chunk::Value) -> chunk::Value {
+fn not(op: chunk::Value,vm:&mut vm) -> chunk::Value {
     match op{
         chunk::Value::Bool(val) => chunk::Value::Bool(!val),
         _ => chunk::Value::Bool(true)
     } 
 }
 
-fn negate(op: chunk::Value) -> chunk::Value {
+fn negate(op: chunk::Value,vm:&mut vm) -> chunk::Value {
     match op{
         chunk::Value::Integer(val) => chunk::Value::Integer(val*-1),
         _ => chunk::Value::Integer(0)
     } 
 }
 
-fn printstatement(op: chunk::Value) -> chunk::Value{
-    println!("{:?}",op);
-    op
+fn printstatement(op: chunk::Value,vm:&mut vm) -> chunk::Value{
+    match op{
+        chunk::Value::Obj(handle) => {
+            let handlecopy = handle.clone();
+            let temp = vm.heap.get(handlecopy);
+            match temp{
+                Some(val)=>{
+                    println!("{:?}",val);
+                    chunk::Value::Obj(handle)
+                }
+                None=>chunk::Value::Obj(handle)
+            }
+        }
+        _ =>{
+            println!("{:?}",op);
+            op
+        } 
+    }
+    
 }
 
 
@@ -241,10 +257,10 @@ fn binary_operation(vm: &mut vm,op: fn(chunk::Value,chunk::Value,&mut vm) -> chu
     }
 }
 
-fn unary_operation(vm: &mut vm,op: fn(chunk::Value) -> chunk::Value) {
+fn unary_operation(vm: &mut vm,op: fn(chunk::Value,&mut vm) -> chunk::Value) {
         match (vm.stack.pop()){
         Some(operand1) => {
-            let result = op(operand1);
+            let result = op(operand1,vm);
             vm.stack.push(result);
             //println!("stack {:?}",vm);
         },

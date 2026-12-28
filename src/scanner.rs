@@ -4,7 +4,7 @@ use crate::vm;
 pub enum tokenType{
     TOKEN_PLUS,TOKEN_MINUS,TOKEN_SLASH,TOKEN_STAR,TOKEN_ERROR(String),
     TOKEN_CONSTANT(i16),TOKEN_NOT,TOKEN_EQUAL,TOKEN_EOF,TOKEN_TRUE,TOKEN_FALSE,TOKEN_NOTEQUAL,
-    TOKEN_STRING(String),TOKEN_PRINT,TOKEN_EXPEND
+    TOKEN_STRING(String),TOKEN_PRINT,TOKEN_EXPEND,TOKEN_VARIABLE,TOKEN_VARIABLENAME
 }
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
@@ -70,13 +70,7 @@ pub fn scanToken(scanner: &Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::in
         }
         let newtoken: Token;
         if 'a'<=i && i<='z'{
-            
-            match trie_scan(&mut current, tokenlist, scanner, ""){
-                Ok(val) => {newtoken = val;},
-                Err(val)=>return Err(vm::interpretResult::INTERPRET_COMPILE_ERROR),
-                
-            }
-            current+=newtoken.length;
+            newtoken = scan_word(&mut current, &scanner.code,tokenlist);
             tokenlist.push(newtoken);
             continue;
         }
@@ -119,141 +113,6 @@ pub fn scanToken(scanner: &Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::in
 }
 Ok(vm::interpretResult::INTERPRET_OK)
 }
-
-fn trie_scan(current: &mut usize,tokenlist: &mut Vec<Token>, scanner: &Scanner,keyword: &str) -> Result<Token,Token>{
-    
-    match keyword{
-    "not" => {
-        
-        return Ok(makeToken(tokenType::TOKEN_NOT,3,1))
-    },
-    "true" => {
-        return Ok(makeToken(tokenType::TOKEN_TRUE,4,1))
-    },
-    "false" => {
-        return Ok(makeToken(tokenType::TOKEN_FALSE,5,1))
-    }
-    "equal" => {
-        let tok = tokenlist.pop();
-        match tok{
-            Some(t) => {
-                match t.tokentype{
-                    tokenType::TOKEN_NOT => return Ok(makeToken(tokenType::TOKEN_NOTEQUAL,5,1)),
-                    tokenType::TOKEN_CONSTANT(value) => {
-                        tokenlist.push(makeToken(tokenType::TOKEN_CONSTANT(value), t.length, t.line));
-                        return Ok(makeToken(tokenType::TOKEN_EQUAL,5,1))
-                    }
-                    _ => {
-                        tokenlist.push(makeToken(t.tokentype, t.length, t.line));
-                        return Ok(makeToken(tokenType::TOKEN_EQUAL,5,1))
-                    }
-                }
-                
-            } 
-            None => return Ok(makeToken(tokenType::TOKEN_EQUAL,5,1))
-            
-        }
-    }
-    "print" => {
-        return Ok(makeToken(tokenType::TOKEN_PRINT,5,1))
-    }
-    _=> ()
-    }
-    let i = scanner.code.chars().nth(*current).unwrap();
-    return match i{
-        'n' => {
-            match keyword{
-                "" => trie_scan(&mut( (*current)+1), tokenlist, scanner, "n"),
-                "pri" => trie_scan(&mut( (*current)+1), tokenlist, scanner, "prin"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-        }, 
-        'o' => {
-            match keyword{
-                "n" => trie_scan(&mut( (*current)+1), tokenlist, scanner,"no"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-        }, 
-        't' => {
-            match keyword{
-                "no" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"not"),
-                "" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"t"),
-                "prin" => trie_scan(&mut( (*current)+1), tokenlist, scanner, "print"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-        },
-        'r' => {
-            match keyword{
-                "t" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"tr"),
-                "p" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"pr"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-        },
-        'u'=>{
-            match keyword{
-                "eq" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"equ"),
-                "tr" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"tru"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-        },
-        'e' => {
-            match keyword{
-                "" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"e"),
-                "tru"=> trie_scan(&mut( (*current)+1),tokenlist,scanner,"true"),
-                "fals"=> trie_scan(&mut( (*current)+1),tokenlist,scanner,"false"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-        },
-        'f' =>{
-            match keyword{
-                "" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"f"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-            },
-        'a' =>{
-            match keyword{
-                "equ" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"equa"),
-                "f" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"fa"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-            }
-        
-        'l' =>{
-            match keyword{
-                "equa" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"equal"),
-                "fa" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"fal"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-            }
-        
-        's' =>{
-            match keyword{
-                "fal" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"fals"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-            }
-        'q' =>{
-            match keyword{
-                "e" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"eq"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-            }
-        'p' =>{
-            match keyword{
-                "" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"p"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-            }
-        'i' =>{
-            match keyword{
-                "pr" => trie_scan(&mut( (*current)+1),tokenlist,scanner,"pri"),
-                _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-            }
-            }
-        
-        _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")), 1, 1))
-        }
-    }
 
 pub fn makeToken(tokentype: tokenType, length: usize,line: i8) -> Token{
     let a = Token{
@@ -299,6 +158,52 @@ fn scan_string(current: &mut usize,code:&str) -> Token{
 }
 let length = result.len();
 makeToken(tokenType::TOKEN_STRING(result),length,1)
+}
+
+fn scan_word(current: &mut usize,code:&str,tokenlist: &mut Vec<Token>) -> Token{
+    let mut result = String::from("");
+    loop{
+        let i = code.chars().nth(*current).unwrap();
+        if i<'a' || i>'z'{
+            break;
+        }
+        result.push(i);
+        *current+=1;
+        if *current>=code.len(){
+            break;
+        }
+        println!("{}.{}",result,current);
+}
+
+match result.as_str(){
+    "not" => return makeToken(tokenType::TOKEN_NOT,3,1),
+    "store" => return makeToken(tokenType::TOKEN_VARIABLE,5,1),
+    "true" => return makeToken(tokenType::TOKEN_TRUE,4,1),
+    "false" => return makeToken(tokenType::TOKEN_FALSE,5,1),
+    "print" => return makeToken(tokenType::TOKEN_PRINT,5,1),
+    "equal" =>{
+        let tok = tokenlist.pop();
+        match tok{
+            Some(t) => {
+                match t.tokentype{
+                    tokenType::TOKEN_NOT => return makeToken(tokenType::TOKEN_NOTEQUAL,5,1),
+                    tokenType::TOKEN_CONSTANT(value) => {
+                        tokenlist.push(makeToken(tokenType::TOKEN_CONSTANT(value), t.length, t.line));
+                        return makeToken(tokenType::TOKEN_EQUAL,5,1)
+                    }
+                    _ => {
+                        tokenlist.push(makeToken(t.tokentype, t.length, t.line));
+                        return makeToken(tokenType::TOKEN_EQUAL,5,1)
+                    }
+                }
+                
+            } 
+            None => return makeToken(tokenType::TOKEN_EQUAL,5,1)
+            
+        }
+    }
+    _ => return makeToken(tokenType::TOKEN_VARIABLENAME,result.len(),1),
+}
 }
 
 

@@ -88,7 +88,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,
     while currenttoken.precedence>=precedence && current<tokenlist.len(){
         
         let currenttoken = &tokenlist[current];
-    match (*currenttoken).tokentype{
+    match &(*currenttoken).tokentype{
         tokenType::TOKEN_CONSTANT(constant) => {
             return Err(makeToken(tokenType::TOKEN_ERROR(String::from("constants do not have infix rules")), 1,1))
         },
@@ -178,7 +178,10 @@ pub fn parseExpression(tokenlist: &Vec<Token>,
             }
         }
         tokenType::TOKEN_EOF|tokenType::TOKEN_EXPEND => return Ok(current),
-        _ => return Err(makeToken(tokenType::TOKEN_ERROR(String::from("unhandled token")), 1, 1)) 
+        other =>{
+            let errormessage = format!("unhandled token: {:?}",other);
+            return Err(makeToken(tokenType::TOKEN_ERROR(errormessage), 1, 1)) 
+        } 
     }
 }
 Ok(current)
