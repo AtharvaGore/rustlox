@@ -190,6 +190,7 @@ pub fn run(vm: &mut vm) -> interpretResult{
                     _ => return interpretResult::INTERPRET_RUNTIME_ERROR
                 }
             }
+            chunk::opCode::OP_NOTHING => {}
 
             _ => ()
         }

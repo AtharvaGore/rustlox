@@ -59,7 +59,9 @@ pub struct Scanner{
 
 pub fn scanToken(scanner: &mut Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::interpretResult,vm::interpretResult>{
     let mut current = 0;
+    
     loop {    
+        // println!("{:?}",tokenlist);
         if current>=scanner.code.len(){
             tokenlist.push(makeToken(tokenType::TOKEN_EOF, 1, scanner.line));
             break;

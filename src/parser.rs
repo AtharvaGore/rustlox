@@ -233,9 +233,7 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                                     Err(val) => return Err(val)
                                 }
                             }
-                            _ => {
-
-                            }
+                            _ => return Err(makeToken(TOKEN_ERROR(String::from("no initial value given")), 1, currenttoken.line))
                         }
                         chunk.push(chunk::opCode::OP_INITVAR(reference));
 
@@ -299,9 +297,17 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
             }
             scanner::tokenType::TOKEN_WHILE => {
                 let beforecond = chunk.len()-1;
+                
                 match parseExpression(tokenlist, Precedence::NONE, current+1, chunk, values, heap){
                     Ok(val) => current = val,
                     Err(val) => return Err(val)
+                }
+                if beforecond == chunk.len()-1{
+                    return Err(makeToken(TOKEN_ERROR(String::from("no condition found in while statement")), 1, currenttoken.line))
+                }
+                match &tokenlist[current].tokentype{
+                    scanner::tokenType::TOKEN_DO=>{}
+                    _=> return Err(makeToken(TOKEN_ERROR(String::from("no do keyword found")), 1, currenttoken.line))
                 }
                 let condloc = chunk.len();
                 chunk.push(chunk::opCode::OP_JUMPIFFALSE(current.clone()));
@@ -309,13 +315,26 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                     Ok(val) => current = val,
                     Err(val) => return Err(val)
                 }
-                
+                if current>=tokenlist.len(){
+                    return Err(makeToken(TOKEN_ERROR(String::from("no end keyword found")), 1, currenttoken.line))
+                }
+                match &tokenlist[current].tokentype{
+                    scanner::tokenType::TOKEN_END=>{}
+                    _=> return Err(makeToken(TOKEN_ERROR(String::from("no end keyword found")), 1, currenttoken.line))
+                }
                 chunk[condloc] = chunk::opCode::OP_JUMPIFFALSE(chunk.len());
                 chunk.push(chunk::opCode::OP_JUMP(beforecond));
             }
             scanner::tokenType::TOKEN_END => {
-                return Ok(current)
-            }
+                match &chunk[chunk.len()-1]{
+                    chunk::opCode::OP_JUMP(jump) => {
+                        return Err(makeToken(TOKEN_ERROR(String::from("what does this end exactly?")), 1, currenttoken.line))
+                    }
+                    _ => return Ok(current)
+                }
+                }
+                
+            
             scanner::tokenType::TOKEN_EOF => {
                 return Ok(current)
             }

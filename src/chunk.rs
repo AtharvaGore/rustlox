@@ -17,7 +17,8 @@ pub enum opCode{
     OP_GETVAR(usize),
     OP_SETVAR(usize),
     OP_JUMPIFFALSE(usize),
-    OP_JUMP(usize)
+    OP_JUMP(usize),
+    OP_NOTHING,
 }
 #[derive(Debug,Clone)]
 pub enum Value{

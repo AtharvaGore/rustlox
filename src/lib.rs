@@ -20,7 +20,7 @@ pub fn start(code: String) -> (){
     }
     //println!("this is the original list {:?}",sc.code);
     //println!("this is the token list {:?}",tokenlist);
-    let mut chunkvector : Vec<chunk::opCode> = vec![];
+    let mut chunkvector : Vec<chunk::opCode> = vec![chunk::opCode::OP_NOTHING];
     let mut valuevector: Vec<chunk::Value> = vec![];
     let mut variablevector: HashMap<String,chunk::Value> = HashMap::new();
     match parser::parseStatement(&tokenlist,  0, &mut chunkvector,&mut valuevector,&mut heap, &mut variablevector){
