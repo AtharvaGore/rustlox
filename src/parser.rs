@@ -258,7 +258,7 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                     }
                     _ => return Err(makeToken(TOKEN_ERROR(String::from("no value found to reassign")), 1, currenttoken.line))
                 }
-                chunk.push(chunk::opCode::OP_INITVAR(reference));
+                chunk.push(chunk::opCode::OP_SETVAR(reference));
 
             }
             scanner::tokenType::TOKEN_IF => {

@@ -15,6 +15,7 @@ pub enum opCode{
     OP_NOTEQUAL,
     OP_INITVAR(usize),
     OP_GETVAR(usize),
+    OP_SETVAR(usize),
     OP_JUMPIFFALSE(usize),
     OP_JUMP(usize)
 }

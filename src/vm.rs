@@ -152,6 +152,26 @@ pub fn run(vm: &mut vm) -> interpretResult{
                     _ => return interpretResult::INTERPRET_RUNTIME_ERROR
                 }
             }
+            chunk::opCode::OP_SETVAR(reference) => {
+                match &vm.value[reference] {
+                    chunk::Value::Obj(handle) => {
+                        let handlecopy = handle.clone();
+                        let Some(varname) = vm.heap.get(handlecopy) else {return interpretResult::INTERPRET_RUNTIME_ERROR;};
+                        match (varname,vm.stack.pop()){
+                            (heap::Object::string(name),Some(operand)) => {
+                                if vm.variable.contains_key(name){
+                                    vm.variable.insert(String::from(name),operand);
+                                }
+                                else {
+                                    return interpretResult::INTERPRET_RUNTIME_ERROR
+                                }
+                            }
+                            _ => return interpretResult::INTERPRET_RUNTIME_ERROR
+                        }
+                    }
+                    _ => return interpretResult::INTERPRET_RUNTIME_ERROR
+                }
+            }
             chunk::opCode::OP_JUMP(loc) => {
                 vm.ip=loc;
             }
