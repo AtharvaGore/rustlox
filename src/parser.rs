@@ -8,7 +8,6 @@ use crate::scanner::Precedence;
 use crate::scanner::tokenType;
 use crate::scanner::makeToken;
 use crate::scanner::tokenType::TOKEN_ERROR;
-use crate::scanner::tokenType::TOKEN_PRINT;
 use crate::scanner::tokenType::TOKEN_VARIABLENAME;
 
 
@@ -188,7 +187,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,
                 return Ok(current);
             }
         }
-        tokenType::TOKEN_EOF|tokenType::TOKEN_EXPEND => return Ok(current),
+        tokenType::TOKEN_EOF|tokenType::TOKEN_EXPEND|tokenType::TOKEN_DO => return Ok(current),
         other =>{
             let errormessage = format!("unhandled token: {:?}",other);
             return Err(makeToken(tokenType::TOKEN_ERROR(errormessage), 1, 1)) 
@@ -210,7 +209,7 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
     while current<tokenlist.len(){
         let currenttoken = &tokenlist[current];
         match currenttoken.tokentype{
-            TOKEN_PRINT => {
+            scanner::tokenType::TOKEN_PRINT => {
                 match parseExpression(tokenlist, Precedence::NONE, current+1, chunk, values, heap){
                     Ok(val) => current = val,
                     Err(val) => return Err(val)
@@ -244,9 +243,52 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                     _ => return Err(makeToken(TOKEN_ERROR(String::from("unknown statement token")), 1, 1))
                 }
             }
+            scanner::tokenType::TOKEN_IF => {
+                match parseExpression(tokenlist, Precedence::NONE, current+1, chunk, values, heap){
+                    Ok(val) => current = val,
+                    Err(val) => return Err(val)
+                }
+                let condloc = chunk.len();
+                chunk.push(chunk::opCode::OP_JUMPIFFALSE(current.clone()));
+                match parseStatement(tokenlist, current+1, chunk, values, heap,variable){
+                    Ok(val) => current = val,
+                    Err(val) => return Err(val)
+                }
+                
+                chunk[condloc] = chunk::opCode::OP_JUMPIFFALSE(chunk.len());
+                chunk.push(chunk::opCode::OP_JUMP(chunk.len()));
+            }
+            scanner::tokenType::TOKEN_ELSE => {
+                let condloc = chunk.len()-1;
+                let previouschunk = &chunk[chunk.len()-1];
+                match previouschunk{
+                    chunk::opCode::OP_JUMP(cons) => {
+                        let nexttoken = &tokenlist[current+1];
+                        match nexttoken.tokentype{
+                            scanner::tokenType::TOKEN_DO => {
+                                match parseStatement(tokenlist, current+2, chunk, values, heap,variable){
+                                    Ok(val) => current = val,
+                                    Err(val) => return Err(val)
+                                }
+
+                                chunk[condloc] = chunk::opCode::OP_JUMP(chunk.len()-1);
+                            }
+                            _ => {return Err(makeToken(TOKEN_ERROR(String::from("missing keyword DO")), 1, 1))}
+                        }
+                    }
+                    _ => {return Err(makeToken(TOKEN_ERROR(String::from("found else without preceding if")), 1, 1))}
+                }
+            }
+            scanner::tokenType::TOKEN_END => {
+                return Ok(current)
+            }
+            scanner::tokenType::TOKEN_EOF => {
+                return Ok(current)
+            }
+            scanner::tokenType::TOKEN_EXPEND => {}
             _ => return Err(makeToken(TOKEN_ERROR(String::from("unknown statement token")), 1, 1))
         }
         current+=1;
     }
-    Ok(0)
+    Ok(current)
 }

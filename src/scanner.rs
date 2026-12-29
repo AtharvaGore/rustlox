@@ -4,7 +4,8 @@ use crate::vm;
 pub enum tokenType{
     TOKEN_PLUS,TOKEN_MINUS,TOKEN_SLASH,TOKEN_STAR,TOKEN_ERROR(String),
     TOKEN_CONSTANT(i16),TOKEN_NOT,TOKEN_EQUAL,TOKEN_EOF,TOKEN_TRUE,TOKEN_FALSE,TOKEN_NOTEQUAL,
-    TOKEN_STRING(String),TOKEN_PRINT,TOKEN_EXPEND,TOKEN_VARIABLE,TOKEN_VARIABLENAME(String),TOKEN_ASSIGNMENT,
+    TOKEN_STRING(String),TOKEN_PRINT,TOKEN_EXPEND,TOKEN_VARIABLE,TOKEN_VARIABLENAME(String),TOKEN_ASSIGNMENT,TOKEN_IF,
+    TOKEN_DO,TOKEN_END,TOKEN_ELSE
 }
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
@@ -186,6 +187,10 @@ match result.as_str(){
     "true" => return makeToken(tokenType::TOKEN_TRUE,4,1),
     "false" => return makeToken(tokenType::TOKEN_FALSE,5,1),
     "print" => return makeToken(tokenType::TOKEN_PRINT,5,1),
+    "if" => return makeToken(tokenType::TOKEN_IF,2,1),
+    "else" => return makeToken(tokenType::TOKEN_ELSE,4,1),
+    "do" => return makeToken(tokenType::TOKEN_DO,2,1),
+    "end" => return makeToken(tokenType::TOKEN_END,3,1),
     "equal" =>{
         let tok = tokenlist.pop();
         match tok{

@@ -72,7 +72,7 @@ pub fn start(code: String) -> (){
         _ => ()
     }
     // println!("this is the original list {:?}",sc.code);
-    //println!("this is the token list {:?}",tokenlist);
+    println!("this is the token list {:?}",tokenlist);
     let mut chunkvector : Vec<chunk::opCode> = vec![];
     let mut valuevector: Vec<chunk::Value> = vec![];
     let mut variablevector: HashMap<String,chunk::Value> = HashMap::new();
@@ -80,9 +80,11 @@ pub fn start(code: String) -> (){
         Ok(val)=>(),
         Err(error)=>{
             println!("Encountered some error during parsing statement: {:?}",error);
+            println!("this is the chunk list {:?}",chunkvector);
             return;
         } 
     }
+    println!("this is the chunk list {:?}",chunkvector);
     run(&mut instantiateVm(chunkvector,valuevector,heap,variablevector));
     
     
@@ -147,6 +149,24 @@ pub fn run(vm: &mut vm) -> interpretResult{
                     }
 
 
+                    _ => return interpretResult::INTERPRET_RUNTIME_ERROR
+                }
+            }
+            chunk::opCode::OP_JUMP(loc) => {
+                vm.ip=loc;
+            }
+            chunk::opCode::OP_JUMPIFFALSE(loc) => {
+                match &vm.stack.pop(){
+                    Some(cond) => {
+                        match cond{
+                            chunk::Value::Bool(boolean) =>{
+                                if !boolean{
+                                    vm.ip=loc;
+                                }
+                            }
+                            _ => return interpretResult::INTERPRET_RUNTIME_ERROR
+                        }
+                    }
                     _ => return interpretResult::INTERPRET_RUNTIME_ERROR
                 }
             }
