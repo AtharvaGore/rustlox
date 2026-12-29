@@ -25,7 +25,8 @@ pub enum opCode{
 pub enum Value{
     Integer(i16),
     Bool(bool),
-    Obj(heap::Handle)
+    Obj(heap::Handle),
+    Nil
 }
 
 

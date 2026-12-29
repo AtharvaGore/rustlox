@@ -100,16 +100,56 @@ pub fn run(vm: &mut vm) -> interpretResult{
                 println!("stack {:?}",vm.variable);
             }
 
-            chunk::opCode::OP_ADD => binary_operation(vm, add),
-            chunk::opCode::OP_SUBTRACT => binary_operation(vm, subtract),
-            chunk::opCode::OP_MULTIPLY => binary_operation(vm, multiply),
-            chunk::opCode::OP_DIVIDE => binary_operation(vm, divide),
-            chunk::opCode::OP_EQUAL => binary_operation(vm, equal),
-            chunk::opCode::OP_NOTEQUAL => binary_operation(vm, notequal),
-            chunk::opCode::OP_NOT => unary_operation(vm, not),
-            chunk::opCode::OP_NEGATE => unary_operation(vm, negate),
+            chunk::opCode::OP_ADD =>{
+                match binary_operation(vm, add){
+                    interpretResult::INTERPRET_RUNTIME_ERROR=>return interpretResult::INTERPRET_RUNTIME_ERROR,
+                    _ => {}
+                }
+            }
+            chunk::opCode::OP_SUBTRACT =>{
+                match binary_operation(vm, subtract){
+                    interpretResult::INTERPRET_RUNTIME_ERROR=>return interpretResult::INTERPRET_RUNTIME_ERROR,
+                    _ => {}
+                }
+            }
+            chunk::opCode::OP_MULTIPLY =>{
+                match binary_operation(vm, multiply){
+                    interpretResult::INTERPRET_RUNTIME_ERROR=>return interpretResult::INTERPRET_RUNTIME_ERROR,
+                    _ => {}
+                }
+            }
+            chunk::opCode::OP_DIVIDE =>{
+                match binary_operation(vm, divide){
+                    interpretResult::INTERPRET_RUNTIME_ERROR=>return interpretResult::INTERPRET_RUNTIME_ERROR,
+                    _ => {}
+                }
+            }
+            chunk::opCode::OP_EQUAL =>{
+                match binary_operation(vm, equal){
+                    interpretResult::INTERPRET_RUNTIME_ERROR=>return interpretResult::INTERPRET_RUNTIME_ERROR,
+                    _ => {}
+                }
+            }
+            chunk::opCode::OP_NOTEQUAL =>{
+                match binary_operation(vm, notequal){
+                    interpretResult::INTERPRET_RUNTIME_ERROR=>return interpretResult::INTERPRET_RUNTIME_ERROR,
+                    _ => {}
+                }
+            }
+            chunk::opCode::OP_NOT =>{
+                match unary_operation(vm, not){
+                    interpretResult::INTERPRET_RUNTIME_ERROR=>return interpretResult::INTERPRET_RUNTIME_ERROR,
+                    _ => {}
+                }
+            }
+            chunk::opCode::OP_NEGATE =>{
+                match unary_operation(vm, negate){
+                    interpretResult::INTERPRET_RUNTIME_ERROR=>return interpretResult::INTERPRET_RUNTIME_ERROR,
+                    _ => {}
+                }
+            }
             chunk::opCode::OP_PRINT => {
-                match (vm.stack.pop()){
+                match vm.stack.pop(){
                 Some(operand1) => {
                     printstatement(operand1,vm);
                 },
@@ -291,7 +331,7 @@ fn equal(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
         (chunk::Value::Integer(arg1),chunk::Value::Integer(arg2)) => {
             chunk::Value::Bool(arg1==arg2)
         }
-        _ => chunk::Value::Bool(false)
+        _ => chunk::Value::Nil
     }
 }
 fn notequal(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
@@ -302,21 +342,21 @@ fn notequal(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
         (chunk::Value::Integer(arg1),chunk::Value::Integer(arg2)) => {
             chunk::Value::Bool(arg1!=arg2)
         }
-        _ => chunk::Value::Bool(false)
+        _ => chunk::Value::Nil
     }
 }
 
 fn not(op: chunk::Value,vm:&mut vm) -> chunk::Value {
     match op{
         chunk::Value::Bool(val) => chunk::Value::Bool(!val),
-        _ => chunk::Value::Bool(true)
+        _ => chunk::Value::Nil
     } 
 }
 
 fn negate(op: chunk::Value,vm:&mut vm) -> chunk::Value {
     match op{
         chunk::Value::Integer(val) => chunk::Value::Integer(val*-1),
-        _ => chunk::Value::Integer(0)
+        _ => chunk::Value::Nil
     } 
 }
 
@@ -342,27 +382,41 @@ fn printstatement(op: chunk::Value,vm:&mut vm) -> chunk::Value{
 }
 
 
-fn binary_operation(vm: &mut vm,op: fn(chunk::Value,chunk::Value,&mut vm) -> chunk::Value){
+fn binary_operation(vm: &mut vm,op: fn(chunk::Value,chunk::Value,&mut vm) -> chunk::Value) -> interpretResult{
         match (vm.stack.pop(),vm.stack.pop()){
         (Some(operand1),Some(operand2)) => {
             let result = op(operand2,operand1,vm);
-            vm.stack.push(result);
-            //println!("stack {:?}",vm);
+            match result{
+                chunk::Value::Nil => {
+                    return interpretResult::INTERPRET_RUNTIME_ERROR
+                }
+                _ => {
+                    vm.stack.push(result);
+                    return interpretResult::INTERPRET_OK
+                }
+            }
         },
 
-        _ => ()
+        _ => return interpretResult::INTERPRET_RUNTIME_ERROR
     }
 }
 
-fn unary_operation(vm: &mut vm,op: fn(chunk::Value,&mut vm) -> chunk::Value) {
-        match (vm.stack.pop()){
+fn unary_operation(vm: &mut vm,op: fn(chunk::Value,&mut vm) -> chunk::Value) -> interpretResult {
+        match vm.stack.pop(){
         Some(operand1) => {
             let result = op(operand1,vm);
-            vm.stack.push(result);
-            //println!("stack {:?}",vm);
+            match result{
+                chunk::Value::Nil => {
+                    return interpretResult::INTERPRET_RUNTIME_ERROR
+                }
+                _ => {
+                    vm.stack.push(result);
+                    return interpretResult::INTERPRET_OK
+                }
+            }
         },
 
-        _ => ()
+        _ => return interpretResult::INTERPRET_RUNTIME_ERROR
     }
 }
 
