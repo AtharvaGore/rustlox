@@ -59,36 +59,36 @@ pub enum interpretResult{
     INTERPRET_RUNTIME_ERROR
 }
 
-pub fn start(code: String) -> (){
-    //let splitcode = code.split(" ").map(|s| s.to_string()).collect();
-    let mut sc = scanner::instantiateScanner(code);
-    let mut tokenlist : Vec<scanner::Token> = vec![];
-    let mut heap = heap::Heap::new();
-    match scanner::scanToken(&mut sc,&mut tokenlist){
-        Err(value) =>{
-            println!("{:?}",value);
-            return;
-        } ,
-        _ => ()
-    }
-    //println!("this is the original list {:?}",sc.code);
-    //println!("this is the token list {:?}",tokenlist);
-    let mut chunkvector : Vec<chunk::opCode> = vec![];
-    let mut valuevector: Vec<chunk::Value> = vec![];
-    let mut variablevector: HashMap<String,chunk::Value> = HashMap::new();
-    match parser::parseStatement(&tokenlist,  0, &mut chunkvector,&mut valuevector,&mut heap, &mut variablevector){
-        Ok(val)=>(),
-        Err(error)=>{
-            println!("Encountered some error during parsing statement: {:?}",error);
-            println!("this is the chunk list {:?}",chunkvector);
-            return;
-        } 
-    }
-    //println!("this is the chunk list {:?}",chunkvector);
-    run(&mut instantiateVm(chunkvector,valuevector,heap,variablevector));
+// pub fn start(code: String) -> (){
+//     //let splitcode = code.split(" ").map(|s| s.to_string()).collect();
+//     let mut sc = scanner::instantiateScanner(code);
+//     let mut tokenlist : Vec<scanner::Token> = vec![];
+//     let mut heap = heap::Heap::new();
+//     match scanner::scanToken(&mut sc,&mut tokenlist){
+//         Err(value) =>{
+//             println!("{:?}",value);
+//             return;
+//         } ,
+//         _ => ()
+//     }
+//     //println!("this is the original list {:?}",sc.code);
+//     //println!("this is the token list {:?}",tokenlist);
+//     let mut chunkvector : Vec<chunk::opCode> = vec![];
+//     let mut valuevector: Vec<chunk::Value> = vec![];
+//     let mut variablevector: HashMap<String,chunk::Value> = HashMap::new();
+//     match parser::parseStatement(&tokenlist,  0, &mut chunkvector,&mut valuevector,&mut heap, &mut variablevector){
+//         Ok(val)=>(),
+//         Err(error)=>{
+//             println!("Encountered some error during parsing statement: {:?}",error);
+//             println!("this is the chunk list {:?}",chunkvector);
+//             return;
+//         } 
+//     }
+//     //println!("this is the chunk list {:?}",chunkvector);
+//     run(&mut instantiateVm(chunkvector,valuevector,heap,variablevector));
     
     
-}
+// }
 
 pub fn run(vm: &mut vm) -> interpretResult{
     while vm.ip<vm.chunk.len().try_into().unwrap(){
@@ -365,7 +365,7 @@ fn unary_operation(vm: &mut vm,op: fn(chunk::Value,&mut vm) -> chunk::Value) {
     }
 }
 
-fn instantiateVm(chunk: Vec<chunk::opCode>,values: Vec<chunk::Value>,heap: heap::Heap,variable: HashMap<String, chunk::Value> ) -> vm{
+pub fn instantiateVm(chunk: Vec<chunk::opCode>,values: Vec<chunk::Value>,heap: heap::Heap,variable: HashMap<String, chunk::Value> ) -> vm{
     let a = vm{
         ip: 0,
         chunk: chunk,

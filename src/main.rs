@@ -1,14 +1,8 @@
-mod chunk;
-mod vm;
-mod scanner;
-mod heap;
-mod parser;
 use std::io::Write;
 use std::fs;
 use std::env;
 
 fn repl() -> i8 {
-    ;
     loop{
         let mut input = String::new();
             print!("> ");
@@ -18,7 +12,7 @@ fn repl() -> i8 {
             .read_line(&mut input)
             .expect("failed to read input");
 
-            vm::start(input);
+            rustlox::start(input);
     }
 
         //println!("You inputted {input}");
@@ -36,7 +30,7 @@ fn main(){
     else{
         let filename = &arguments[1];
         match fs::read_to_string(filename){
-            Ok(val) => vm::start(String::from(val)),
+            Ok(val) => rustlox::start(String::from(val)),
             Err(error) => println!("{:?}",error)
         }
     }
