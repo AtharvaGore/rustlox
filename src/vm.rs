@@ -172,7 +172,7 @@ pub fn run(vm: &mut vm) -> interpretResult{
                     _ => return interpretResult::INTERPRET_RUNTIME_ERROR
                 }
             }
-            chunk::opCode::OP_JUMP(loc) => {
+            chunk::opCode::OP_JUMP(loc)|chunk::opCode::OP_JUMPTOWHILE(loc) => {
                 vm.ip=loc;
             }
             chunk::opCode::OP_JUMPIFFALSE(loc) => {

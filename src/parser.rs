@@ -323,11 +323,11 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                     _=> return Err(makeToken(TOKEN_ERROR(String::from("no end keyword found")), 1, currenttoken.line))
                 }
                 chunk[condloc] = chunk::opCode::OP_JUMPIFFALSE(chunk.len());
-                chunk.push(chunk::opCode::OP_JUMP(beforecond));
+                chunk.push(chunk::opCode::OP_JUMPTOWHILE(beforecond));
             }
             scanner::tokenType::TOKEN_END => {
                 match &chunk[chunk.len()-1]{
-                    chunk::opCode::OP_JUMP(jump) => {
+                    chunk::opCode::OP_JUMP(jump)|chunk::opCode::OP_JUMPTOWHILE(jump) => {
                         return Err(makeToken(TOKEN_ERROR(String::from("what does this end exactly?")), 1, currenttoken.line))
                     }
                     _ => return Ok(current)

@@ -18,6 +18,7 @@ pub enum opCode{
     OP_SETVAR(usize),
     OP_JUMPIFFALSE(usize),
     OP_JUMP(usize),
+    OP_JUMPTOWHILE(usize),
     OP_NOTHING,
 }
 #[derive(Debug,Clone)]
