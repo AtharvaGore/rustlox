@@ -208,7 +208,7 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
     
     while current<tokenlist.len(){
         let currenttoken = &tokenlist[current];
-        match currenttoken.tokentype{
+        match &currenttoken.tokentype{
             scanner::tokenType::TOKEN_PRINT => {
                 match parseExpression(tokenlist, Precedence::NONE, current+1, chunk, values, heap){
                     Ok(val) => current = val,
@@ -242,6 +242,24 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                     }
                     _ => return Err(makeToken(TOKEN_ERROR(String::from("unknown statement token")), 1, 1))
                 }
+            }
+            scanner::tokenType::TOKEN_VARIABLENAME(name) => {
+                let handle = heap.alloc(heap::Object::string(String::from(name)));
+                let reference = values.len();
+                values.push(chunk::Value::Obj(handle));
+                current+=1;
+                let currenttoken = &tokenlist[current];
+                match currenttoken.tokentype{
+                    scanner::tokenType::TOKEN_ASSIGNMENT => {
+                        match parseExpression(tokenlist, Precedence::NONE, current+1, chunk, values, heap){
+                            Ok(val) => current = val,
+                            Err(val) => return Err(val)
+                        }
+                    }
+                    _ => return Err(makeToken(TOKEN_ERROR(String::from("no value found to reassign")), 1, 1))
+                }
+                chunk.push(chunk::opCode::OP_INITVAR(reference));
+
             }
             scanner::tokenType::TOKEN_IF => {
                 match parseExpression(tokenlist, Precedence::NONE, current+1, chunk, values, heap){
@@ -278,6 +296,22 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                     }
                     _ => {return Err(makeToken(TOKEN_ERROR(String::from("found else without preceding if")), 1, 1))}
                 }
+            }
+            scanner::tokenType::TOKEN_WHILE => {
+                let beforecond = chunk.len()-1;
+                match parseExpression(tokenlist, Precedence::NONE, current+1, chunk, values, heap){
+                    Ok(val) => current = val,
+                    Err(val) => return Err(val)
+                }
+                let condloc = chunk.len();
+                chunk.push(chunk::opCode::OP_JUMPIFFALSE(current.clone()));
+                match parseStatement(tokenlist, current+1, chunk, values, heap,variable){
+                    Ok(val) => current = val,
+                    Err(val) => return Err(val)
+                }
+                
+                chunk[condloc] = chunk::opCode::OP_JUMPIFFALSE(chunk.len());
+                chunk.push(chunk::opCode::OP_JUMP(beforecond));
             }
             scanner::tokenType::TOKEN_END => {
                 return Ok(current)

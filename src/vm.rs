@@ -71,8 +71,8 @@ pub fn start(code: String) -> (){
         } ,
         _ => ()
     }
-    // println!("this is the original list {:?}",sc.code);
-    println!("this is the token list {:?}",tokenlist);
+    //println!("this is the original list {:?}",sc.code);
+    //println!("this is the token list {:?}",tokenlist);
     let mut chunkvector : Vec<chunk::opCode> = vec![];
     let mut valuevector: Vec<chunk::Value> = vec![];
     let mut variablevector: HashMap<String,chunk::Value> = HashMap::new();
@@ -84,7 +84,7 @@ pub fn start(code: String) -> (){
             return;
         } 
     }
-    println!("this is the chunk list {:?}",chunkvector);
+    //println!("this is the chunk list {:?}",chunkvector);
     run(&mut instantiateVm(chunkvector,valuevector,heap,variablevector));
     
     

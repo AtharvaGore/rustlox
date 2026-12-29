@@ -7,14 +7,14 @@ pub enum Object{
 
 #[derive(Debug)]
 pub struct Heap{
-    slots: Vec<(u8,bool,Option<Object>)>,
+    slots: Vec<(u32,bool,Option<Object>)>,
     freelist: Vec<usize>
 }
 
 #[derive(Debug,Clone)]
 pub struct Handle{
     index: usize,
-    generation: u8
+    generation: u32
 }
 
 impl Heap{
