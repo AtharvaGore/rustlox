@@ -61,10 +61,10 @@ pub enum interpretResult{
 
 pub fn start(code: String) -> (){
     //let splitcode = code.split(" ").map(|s| s.to_string()).collect();
-    let sc = scanner::instantiateScanner(code);
+    let mut sc = scanner::instantiateScanner(code);
     let mut tokenlist : Vec<scanner::Token> = vec![];
     let mut heap = heap::Heap::new();
-    match scanner::scanToken(&sc,&mut tokenlist){
+    match scanner::scanToken(&mut sc,&mut tokenlist){
         Err(value) =>{
             println!("{:?}",value);
             return;
@@ -97,7 +97,7 @@ pub fn run(vm: &mut vm) -> interpretResult{
 
             chunk::opCode::OP_CONSTANT(address) => {
                 vm.stack.push(vm.value[address].clone());
-                //println!("stack {:?}",vm);
+                println!("stack {:?}",vm.variable);
             }
 
             chunk::opCode::OP_ADD => binary_operation(vm, add),

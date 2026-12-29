@@ -100,7 +100,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,
         let currenttoken = &tokenlist[current];
     match &(*currenttoken).tokentype{
         tokenType::TOKEN_CONSTANT(constant) => {
-            return Err(makeToken(tokenType::TOKEN_ERROR(String::from("constants do not have infix rules")), 1,1))
+            return Err(makeToken(tokenType::TOKEN_ERROR(String::from("constants do not have infix rules")), 1,currenttoken.line))
         },
         tokenType::TOKEN_PLUS =>{
             if precedence<=Precedence::ADD{
@@ -190,7 +190,7 @@ pub fn parseExpression(tokenlist: &Vec<Token>,
         tokenType::TOKEN_EOF|tokenType::TOKEN_EXPEND|tokenType::TOKEN_DO => return Ok(current),
         other =>{
             let errormessage = format!("unhandled token: {:?}",other);
-            return Err(makeToken(tokenType::TOKEN_ERROR(errormessage), 1, 1)) 
+            return Err(makeToken(tokenType::TOKEN_ERROR(errormessage), 1, currenttoken.line)) 
         } 
     }
 }
@@ -240,7 +240,7 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                         chunk.push(chunk::opCode::OP_INITVAR(reference));
 
                     }
-                    _ => return Err(makeToken(TOKEN_ERROR(String::from("unknown statement token")), 1, 1))
+                    _ => return Err(makeToken(TOKEN_ERROR(String::from("unknown statement token")), 1, currenttoken.line))
                 }
             }
             scanner::tokenType::TOKEN_VARIABLENAME(name) => {
@@ -256,7 +256,7 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                             Err(val) => return Err(val)
                         }
                     }
-                    _ => return Err(makeToken(TOKEN_ERROR(String::from("no value found to reassign")), 1, 1))
+                    _ => return Err(makeToken(TOKEN_ERROR(String::from("no value found to reassign")), 1, currenttoken.line))
                 }
                 chunk.push(chunk::opCode::OP_INITVAR(reference));
 
@@ -291,10 +291,10 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
 
                                 chunk[condloc] = chunk::opCode::OP_JUMP(chunk.len()-1);
                             }
-                            _ => {return Err(makeToken(TOKEN_ERROR(String::from("missing keyword DO")), 1, 1))}
+                            _ => {return Err(makeToken(TOKEN_ERROR(String::from("missing keyword DO")), 1, currenttoken.line))}
                         }
                     }
-                    _ => {return Err(makeToken(TOKEN_ERROR(String::from("found else without preceding if")), 1, 1))}
+                    _ => {return Err(makeToken(TOKEN_ERROR(String::from("found else without preceding if")), 1, currenttoken.line))}
                 }
             }
             scanner::tokenType::TOKEN_WHILE => {
@@ -320,7 +320,7 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                 return Ok(current)
             }
             scanner::tokenType::TOKEN_EXPEND => {}
-            _ => return Err(makeToken(TOKEN_ERROR(String::from("unknown statement token")), 1, 1))
+            _ => return Err(makeToken(TOKEN_ERROR(String::from("unknown statement token")), 1, currenttoken.line))
         }
         current+=1;
     }

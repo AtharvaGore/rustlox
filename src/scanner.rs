@@ -35,7 +35,7 @@ impl Precedence{
 #[derive(Debug)]
 pub struct Token{
     pub tokentype: tokenType,
-    line: i8,
+    pub line: u8,
     length: usize,
     pub precedence:  Precedence,
 }
@@ -43,7 +43,7 @@ pub struct Token{
 pub struct Scanner{
     pub code: String,
     current: usize,
-    line: i8,
+    line: u8,
 }
 
 
@@ -57,29 +57,29 @@ pub struct Scanner{
 //     }
 // }
 
-pub fn scanToken(scanner: &Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::interpretResult,vm::interpretResult>{
+pub fn scanToken(scanner: &mut Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::interpretResult,vm::interpretResult>{
     let mut current = 0;
     loop {    
         if current>=scanner.code.len(){
-            tokenlist.push(makeToken(tokenType::TOKEN_EOF, 1, 1));
+            tokenlist.push(makeToken(tokenType::TOKEN_EOF, 1, scanner.line));
             break;
         }
         let i = scanner.code.chars().nth(current).unwrap();
 
 
         if '0'<=i && i<='9'{
-            tokenlist.push(scanConstant(&mut current,&scanner.code));
+            tokenlist.push(scanConstant(&mut current,&scanner.code,scanner.line));
             continue;
         }
         let newtoken: Token;
         if 'a'<=i && i<='z'{
-            newtoken = scan_word(&mut current, &scanner.code,tokenlist);
+            newtoken = scan_word(&mut current, &scanner.code,tokenlist,scanner.line);
             tokenlist.push(newtoken);
             continue;
         }
         if '"' == i{
             current+=1;
-            tokenlist.push(scan_string(&mut current, &scanner.code));
+            tokenlist.push(scan_string(&mut current, &scanner.code,scanner.line));
             current+=1;
             continue;
         }
@@ -108,6 +108,7 @@ pub fn scanToken(scanner: &Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::in
         }
         '\n' => {
             tokenlist.push(makeToken(tokenType::TOKEN_EXPEND,1,scanner.line));
+            scanner.line+=1;
         },
         other => {
             tokenlist.push(makeToken(tokenType::TOKEN_ERROR(String::from("Unknown token")),0,scanner.line));
@@ -120,7 +121,7 @@ pub fn scanToken(scanner: &Scanner, tokenlist: &mut Vec<Token>) -> Result<vm::in
 Ok(vm::interpretResult::INTERPRET_OK)
 }
 
-pub fn makeToken(tokentype: tokenType, length: usize,line: i8) -> Token{
+pub fn makeToken(tokentype: tokenType, length: usize,line: u8) -> Token{
     let a = Token{
         precedence : match tokentype{
             tokenType::TOKEN_PLUS => Precedence::ADD,
@@ -137,7 +138,7 @@ pub fn makeToken(tokentype: tokenType, length: usize,line: i8) -> Token{
     a
 }
 
-fn scanConstant(current: &mut usize,code:&str) -> Token{
+fn scanConstant(current: &mut usize,code:&str,line: u8) -> Token{
     let mut first = *current;
     let mut i = code.chars().nth(*current).unwrap();
     while *current<code.len() && (i<='9' && i>='0'){
@@ -149,12 +150,12 @@ fn scanConstant(current: &mut usize,code:&str) -> Token{
     first = first.try_into().unwrap();
     
     let constant = code[first..*current].parse::<i16>().expect("not a constant");
-    makeToken(tokenType::TOKEN_CONSTANT(constant),(*current-first).try_into().unwrap(),1)
+    makeToken(tokenType::TOKEN_CONSTANT(constant),(*current-first).try_into().unwrap(),line)
     
 
 }
 
-fn scan_string(current: &mut usize,code:&str) -> Token{
+fn scan_string(current: &mut usize,code:&str,line: u8) -> Token{
     let mut i = code.chars().nth(*current).unwrap();
     let mut result = String::from("");
     while *current<code.len() && i!='"'{
@@ -163,10 +164,10 @@ fn scan_string(current: &mut usize,code:&str) -> Token{
         i = code.chars().nth(*current).unwrap();
 }
 let length = result.len();
-makeToken(tokenType::TOKEN_STRING(result),length,1)
+makeToken(tokenType::TOKEN_STRING(result),length,line)
 }
 
-fn scan_word(current: &mut usize,code:&str,tokenlist: &mut Vec<Token>) -> Token{
+fn scan_word(current: &mut usize,code:&str,tokenlist: &mut Vec<Token>,line:u8) -> Token{
     let mut result = String::from("");
     loop{
         let i = code.chars().nth(*current).unwrap();
@@ -182,38 +183,38 @@ fn scan_word(current: &mut usize,code:&str,tokenlist: &mut Vec<Token>) -> Token{
 }
 
 match result.as_str(){
-    "not" => return makeToken(tokenType::TOKEN_NOT,3,1),
-    "store" => return makeToken(tokenType::TOKEN_VARIABLE,5,1),
-    "true" => return makeToken(tokenType::TOKEN_TRUE,4,1),
-    "false" => return makeToken(tokenType::TOKEN_FALSE,5,1),
-    "print" => return makeToken(tokenType::TOKEN_PRINT,5,1),
-    "if" => return makeToken(tokenType::TOKEN_IF,2,1),
-    "else" => return makeToken(tokenType::TOKEN_ELSE,4,1),
-    "do" => return makeToken(tokenType::TOKEN_DO,2,1),
-    "end" => return makeToken(tokenType::TOKEN_END,3,1),
-    "while" => return makeToken(tokenType::TOKEN_WHILE,5,1),
+    "not" => return makeToken(tokenType::TOKEN_NOT,3,line),
+    "store" => return makeToken(tokenType::TOKEN_VARIABLE,5,line),
+    "true" => return makeToken(tokenType::TOKEN_TRUE,4,line),
+    "false" => return makeToken(tokenType::TOKEN_FALSE,5,line),
+    "print" => return makeToken(tokenType::TOKEN_PRINT,5,line),
+    "if" => return makeToken(tokenType::TOKEN_IF,2,line),
+    "else" => return makeToken(tokenType::TOKEN_ELSE,4,line),
+    "do" => return makeToken(tokenType::TOKEN_DO,2,line),
+    "end" => return makeToken(tokenType::TOKEN_END,3,line),
+    "while" => return makeToken(tokenType::TOKEN_WHILE,5,line),
     "equal" =>{
         let tok = tokenlist.pop();
         match tok{
             Some(t) => {
                 match t.tokentype{
-                    tokenType::TOKEN_NOT => return makeToken(tokenType::TOKEN_NOTEQUAL,5,1),
+                    tokenType::TOKEN_NOT => return makeToken(tokenType::TOKEN_NOTEQUAL,5,line),
                     tokenType::TOKEN_CONSTANT(value) => {
                         tokenlist.push(makeToken(tokenType::TOKEN_CONSTANT(value), t.length, t.line));
-                        return makeToken(tokenType::TOKEN_EQUAL,5,1)
+                        return makeToken(tokenType::TOKEN_EQUAL,5,line)
                     }
                     _ => {
                         tokenlist.push(makeToken(t.tokentype, t.length, t.line));
-                        return makeToken(tokenType::TOKEN_EQUAL,5,1)
+                        return makeToken(tokenType::TOKEN_EQUAL,5,line)
                     }
                 }
                 
             } 
-            None => return makeToken(tokenType::TOKEN_EQUAL,5,1)
+            None => return makeToken(tokenType::TOKEN_EQUAL,5,line)
             
         }
     }
-    other => return makeToken(tokenType::TOKEN_VARIABLENAME(String::from(other)),result.len(),1),
+    other => return makeToken(tokenType::TOKEN_VARIABLENAME(String::from(other)),result.len(),line),
 }
 }
 
