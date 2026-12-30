@@ -68,7 +68,7 @@ fn prefix_rule(token : &Token,
             values.push(chunk::Value::Obj(handle));
             current+=1;
         },
-        _=>()
+        _=>return Err(makeToken(tokenType::TOKEN_ERROR(String::from("no prefix rule found")), 1,token.line))
     }
     return Ok(current);
 }
@@ -264,6 +264,10 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                     Ok(val) => current = val,
                     Err(val) => return Err(val)
                 }
+                match &tokenlist[current].tokentype{
+                    scanner::tokenType::TOKEN_DO=>{}
+                    _=> return Err(makeToken(TOKEN_ERROR(String::from("no do keyword found")), 1, currenttoken.line))
+                }
                 let condloc = chunk.len();
                 chunk.push(chunk::opCode::OP_JUMPIFFALSE(current.clone()));
                 match parseStatement(tokenlist, current+1, chunk, values, heap,variable){
@@ -271,14 +275,24 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                     Err(val) => return Err(val)
                 }
                 
+                if current>=tokenlist.len(){
+                    return Err(makeToken(TOKEN_ERROR(String::from("no end keyword found")), 1, currenttoken.line))
+                }
+                match &tokenlist[current].tokentype{
+                    scanner::tokenType::TOKEN_END=>{}
+                    _=> return Err(makeToken(TOKEN_ERROR(String::from("no end keyword found")), 1, currenttoken.line))
+                }
+
                 chunk[condloc] = chunk::opCode::OP_JUMPIFFALSE(chunk.len());
                 chunk.push(chunk::opCode::OP_JUMP(chunk.len()));
             }
             scanner::tokenType::TOKEN_ELSE => {
                 let condloc = chunk.len()-1;
                 let previouschunk = &chunk[chunk.len()-1];
+                
                 match previouschunk{
                     chunk::opCode::OP_JUMP(cons) => {
+                        chunk.push(chunk::opCode::OP_NOTHING); // needed so that extra "end" can be detected
                         let nexttoken = &tokenlist[current+1];
                         match nexttoken.tokentype{
                             scanner::tokenType::TOKEN_DO => {
@@ -286,7 +300,13 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
                                     Ok(val) => current = val,
                                     Err(val) => return Err(val)
                                 }
-
+                                if current>=tokenlist.len(){
+                                    return Err(makeToken(TOKEN_ERROR(String::from("no end keyword found")), 1, currenttoken.line))
+                                }
+                                match &tokenlist[current].tokentype{
+                                    scanner::tokenType::TOKEN_END=>{}
+                                    _=> return Err(makeToken(TOKEN_ERROR(String::from("no end keyword found")), 1, currenttoken.line))
+                                }
                                 chunk[condloc] = chunk::opCode::OP_JUMP(chunk.len()-1);
                             }
                             _ => {return Err(makeToken(TOKEN_ERROR(String::from("missing keyword DO")), 1, currenttoken.line))}
@@ -327,7 +347,7 @@ pub fn parseStatement(tokenlist: &Vec<Token>,
             }
             scanner::tokenType::TOKEN_END => {
                 match &chunk[chunk.len()-1]{
-                    chunk::opCode::OP_JUMP(jump)|chunk::opCode::OP_JUMPTOWHILE(jump) => {
+                    chunk::opCode::OP_JUMP(j)|chunk::opCode::OP_JUMPTOWHILE(j)=> {
                         return Err(makeToken(TOKEN_ERROR(String::from("what does this end exactly?")), 1, currenttoken.line))
                     }
                     _ => return Ok(current)

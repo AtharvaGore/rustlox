@@ -151,18 +151,24 @@ fn scanConstant(current: &mut usize,code:&str,line: u8) -> Token{
     }
     first = first.try_into().unwrap();
     
-    let constant = code[first..*current].parse::<i16>().expect("not a constant");
+    let Ok(constant) = code[first..*current].parse::<i16>() else {return makeToken(tokenType::TOKEN_ERROR(String::from("int overflow: max size is 16bits")), 1,line)};
     makeToken(tokenType::TOKEN_CONSTANT(constant),(*current-first).try_into().unwrap(),line)
     
 
 }
 
 fn scan_string(current: &mut usize,code:&str,line: u8) -> Token{
+    if *current>=code.len(){
+        return makeToken(tokenType::TOKEN_ERROR(String::from("unterminated string")),1,line);
+    }
     let mut i = code.chars().nth(*current).unwrap();
     let mut result = String::from("");
     while *current<code.len() && i!='"'{
         *current+=1;
         result.push(i);
+        if *current>=code.len(){
+            return makeToken(tokenType::TOKEN_ERROR(String::from("unterminated string")),1,line);
+        }
         i = code.chars().nth(*current).unwrap();
 }
 let length = result.len();

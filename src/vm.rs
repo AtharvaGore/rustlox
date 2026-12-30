@@ -97,7 +97,6 @@ pub fn run(vm: &mut vm) -> interpretResult{
 
             chunk::opCode::OP_CONSTANT(address) => {
                 vm.stack.push(vm.value[address].clone());
-                println!("stack {:?}",vm.variable);
             }
 
             chunk::opCode::OP_ADD =>{
@@ -259,11 +258,19 @@ fn add(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
             }
             
         }
-        _ => ()
+        _ => return chunk::Value::Nil
     }
     match op2{
-        chunk::Value::Integer(operand) => {intresult = intresult+operand;},
+        chunk::Value::Integer(operand) => {
+            if flag{
+                return chunk::Value::Nil
+            }
+            intresult = intresult+operand;
+        },
         chunk::Value::Obj(handle) => {
+            if !flag{
+                return chunk::Value::Nil
+            }
             let obj = vm.heap.get(handle);
             let Some(operand) = obj else {return chunk::Value::Bool(false)};
             match operand{
@@ -273,7 +280,7 @@ fn add(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
             }
             
         }
-        _ => ()
+        _ => return chunk::Value::Nil
     }
     if flag{
         let handle = vm.alloc(heap::Object::string(stringresult));
@@ -288,11 +295,11 @@ fn subtract(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
     let mut result = 0;
     match op1{
         chunk::Value::Integer(operand) => {result = result+operand;}
-        _ => ()
+        _ => return chunk::Value::Nil
     }
     match op2{
         chunk::Value::Integer(operand) => {result = result-operand;}
-        _ => ()
+        _ => return chunk::Value::Nil
     }
     chunk::Value::Integer(result)
 }
@@ -301,11 +308,11 @@ fn multiply(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
     let mut result = 1;
     match op1{
         chunk::Value::Integer(operand) => {result = result*operand;}
-        _ => ()
+        _ => return chunk::Value::Nil
     }
     match op2{
         chunk::Value::Integer(operand) => {result = result*operand;}
-        _ => ()
+        _ => return chunk::Value::Nil
     }
     chunk::Value::Integer(result)
 }
@@ -314,11 +321,15 @@ fn divide(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
     let mut result = 0;
     match op1{
         chunk::Value::Integer(operand) => {result = operand;}
-        _ => ()
+        _ => return chunk::Value::Nil
     }
     match op2{
-        chunk::Value::Integer(operand) => {result = result/operand;}
-        _ => ()
+        chunk::Value::Integer(operand) => {
+            if operand==0{
+                return chunk::Value::Nil
+            }
+            result = result/operand;}
+        _ => return chunk::Value::Nil
     }
     chunk::Value::Integer(result)
 }
@@ -331,6 +342,19 @@ fn equal(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
         (chunk::Value::Integer(arg1),chunk::Value::Integer(arg2)) => {
             chunk::Value::Bool(arg1==arg2)
         }
+        (chunk::Value::Obj(arg1),chunk::Value::Obj(arg2)) => {
+            let temp = {
+                let Some(a) = vm.heap.get(arg1) else {return chunk::Value::Nil};
+                match a{
+                    heap::Object::string(s1) =>s1.clone()
+                }
+            };
+            let Some(b) = vm.heap.get(arg2) else {return chunk::Value::Nil};
+            match b{
+                heap::Object::string(s2) => return chunk::Value::Bool(&temp==s2),
+                _ => return chunk::Value::Nil
+            }
+        }
         _ => chunk::Value::Nil
     }
 }
@@ -341,6 +365,19 @@ fn notequal(op1: chunk::Value, op2: chunk::Value,vm:&mut vm) -> chunk::Value{
         },
         (chunk::Value::Integer(arg1),chunk::Value::Integer(arg2)) => {
             chunk::Value::Bool(arg1!=arg2)
+        },
+        (chunk::Value::Obj(arg1),chunk::Value::Obj(arg2)) => {
+            let temp = {
+                let Some(a) = vm.heap.get(arg1) else {return chunk::Value::Nil};
+                match a{
+                    heap::Object::string(s1) =>s1.clone()
+                }
+            };
+            let Some(b) = vm.heap.get(arg2) else {return chunk::Value::Nil};
+            match b{
+                heap::Object::string(s2) => return chunk::Value::Bool(&temp!=s2),
+                _ => return chunk::Value::Nil
+            }
         }
         _ => chunk::Value::Nil
     }
